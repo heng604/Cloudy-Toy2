@@ -469,5 +469,9 @@ export const KM_EXTRA: Record<string, string> = {
   "Stock Quantity": "ចំនួនស្តុក",
   "Unit of Measure (UOM)": "ខ្នាតរាប់",
   "Country of Origin": "ប្រទេសផលិត",
+  "Locked": "ជាប់សោ",
+  "Total spend reaches {amount}": "ការចំណាយសរុបដល់ {amount}",
+  "One paid bill of {amount} or more": "វិក្កយបត្របង់ប្រាក់មួយ ចាប់ពី {amount} ឡើងទៅ",
+  "Monthly perk uses start fresh on the 1st of each month.": "ចំនួនប្រើអត្ថប្រយោជន៍ប្រចាំខែ ចាប់ផ្តើមឡើងវិញនៅថ្ងៃទី ១ រៀងរាល់ខែ។",
   "same as product": "ដូចតម្លៃផលិតផល",
 };

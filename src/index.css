@@ -113,3 +113,6 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .admin-form form>div:last-child button:not([type=button]){background:#0F7AE5}
 .admin-form form>div:last-child button:not([type=button]):hover:not(:disabled){background:#0B63BD}
 .admin-form [role=alert]{background:#FEF2F2;color:#DC2626}
+/* Membership tier cards: Fredoka 700 titles, Inter + Noto Sans Khmer text */
+.tier-cards,html.lang-km .tier-cards{font-family:"Inter","Noto Sans Khmer",system-ui,sans-serif}
+.tier-cards .font-display,html.lang-km .tier-cards .font-display{font-family:"Fredoka","Noto Sans Khmer",system-ui,sans-serif;font-weight:700}
