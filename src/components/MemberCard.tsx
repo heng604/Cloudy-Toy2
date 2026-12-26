@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useMembership } from "@/lib/membership";
 import { useI18n } from "@/lib/i18n";
-import { perkName, perkDetail } from "@shared/membership";
+import { perkDetail, perkName, type Perk } from "@shared/membership";
 import TierBadge from "./TierBadge";
 import Avatar from "./Avatar";
 import ScaledBanner from "./ScaledBanner";
@@ -71,21 +71,36 @@ export function PointsWallet() {
     <Link to="/shop" className="btn-blue mt-4 inline-flex min-h-11 items-center gap-2 rounded-full px-6 font-extrabold"><ShopBagIcon />{t("Keep shopping")}</Link></section>);
 }
 
-const Lock = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
-/** All the levels as cards; your level has a blue border and pill, levels you have not reached show a padlock. */
+const money = (c: number) => (c % 100 === 0 ? `$${c / 100}` : usd(c));
+const Padlock = () => (<svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>);
+
+/** All the levels as cards; levels you have not reached show a padlock. */
 export function LevelsGrid() {
   const { t } = useI18n(); const { tier, tiers } = useMembership(); const ladder = tiers.filter((x) => x.active); const at = ladder.findIndex((x) => x.id === tier?.id);
   if (ladder.length === 0) return null;
-  return (<section aria-label={t("Membership Levels")} className="tier-cards rounded-3xl bg-[#F4F7FC] p-4 sm:p-5">
-    <h2 className="flex items-center gap-2 font-display text-2xl text-[#1E3A5F]"><span aria-hidden="true">⭐</span>{t("Membership Levels")}</h2><p className="text-sm text-[#5A6E8C]">{t("You'll level up on your own as you shop with us.")}</p>
+  const discounts = ladder.flatMap((x) => x.perks.filter((p) => p.active && p.kind === "percent"));
+  const allFullPrice = discounts.length > 0 && discounts.every((p) => !p.onPromo);
+  /** Short wording for a pill. "in-stock full-price" is spelled out on the first discount; the footer covers the others. */
+  const pill = (p: Perk) => {
+    const m = money(p.minSpendCents), min = p.minSpendCents > 0; let text: string;
+    if (p.kind === "percent") {
+      const full = !p.onPromo && (!allFullPrice || p === discounts[0]);
+      text = min ? t(full ? "{n}% off {m}+ in-stock full-price" : "{n}% off {m}+", { n: p.percent, m }) : t(full ? "{n}% off in-stock full-price" : "{n}% off", { n: p.percent });
+    } else if (p.kind === "free_shipping") text = min ? t("Free delivery {m}+", { m }) : t("Free delivery on every order");
+    else if (p.kind === "custom") text = p.title === "Earn points to redeem gifts!" ? t("Earn points") : t(p.title);
+    else text = perkDetail({ ...p, monthlyLimit: 0 }, t);
+    return p.monthlyLimit > 0 ? `${text} (${t("max {n} a month", { n: p.monthlyLimit })})` : text;
+  };
+  return (<section aria-label={t("Membership Levels")} className="tier-levels rounded-[24px] bg-[#F4F7FC] p-4 sm:p-5">
+    <h2 className="tier-title text-[1.625rem] leading-tight">{t("Membership Levels")}</h2><p className="mt-1 text-[15px]">{t("You'll level up on your own as you shop with us.")}</p>
     <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{ladder.map((x, i) => { const ps = x.perks.filter((p) => p.active); const mine = i === at, locked = i > at; return (
-      <li key={x.id} className={`relative rounded-[24px] border-2 bg-white p-4 shadow-soft ${mine ? "border-[#3A88DB]" : "border-transparent"}`}>
-        {mine ? <span className="absolute right-3 top-3 rounded-full bg-[#3A88DB] px-3 py-1 text-[11px] font-bold uppercase text-white">{t("Your level")}</span> : locked && <span role="img" aria-label={t("Locked")} className="absolute right-4 top-4 text-[#5A6E8C]"><Lock /></span>}
-        <TierBadge tier={x} size={52} className="rounded-[16px] bg-[#EBF4FF]" />
-        <p className="mt-2 font-display text-xl text-[#1E3A5F]">{x.name}</p>
-        <p className="text-sm text-[#5A6E8C]">{i === 0 ? t("Total spend reaches {amount}", { amount: usd(x.minSpendCents) }) : t("One paid bill of {amount} or more", { amount: usd(x.singleOrderCents) })}</p>
-        {x.description && <p className="mt-1 whitespace-pre-line text-sm text-[#5A6E8C]">{x.description}</p>}
-        <div className="mt-3 space-y-2">{ps.length > 0 ? ps.map((p) => { const detail = p.kind === "custom" ? p.detail : perkDetail(p, t); return (
-          <div key={p.id} className="rounded-[16px] bg-[#EBF4FF] px-3 py-2.5 text-sm"><p className="font-semibold text-[#1E3A5F]">{p.title}</p>{detail && <p className="text-[#5A6E8C]">{detail}</p>}{p.monthlyLimit > 0 && <p className="text-xs text-[#5A6E8C]">{t("max {n} a month", { n: p.monthlyLimit })}</p>}</div>); }) : <p className="text-sm text-[#5A6E8C]">{t("Special perks are coming soon!")}</p>}</div></li>); })}</ul>
-    <p className="mt-4 text-center text-sm text-[#5A6E8C]">{t("Monthly perk uses start fresh on the 1st of each month.")}</p></section>);
+      <li key={x.id} className={`rounded-[26px] bg-[#FFFFFF] p-6 sm:min-h-[23rem] ${mine ? "border-[1.5px] border-[#6CA4F2]" : "shadow-[0_8px_24px_rgba(23,59,117,0.05)]"}`}>
+        <div className="flex items-start justify-between gap-2"><TierBadge tier={x} size={48} className="!rounded-[18px] !bg-[#EBF3FE]" />
+          {mine ? <span className="rounded-full bg-[#2F74C0] px-3 py-1 text-[11px] font-bold uppercase text-white">{t("Your level")}</span>
+            : locked ? <span role="img" aria-label={t("Locked")}><Padlock /></span> : <span role="img" aria-label={t("Reached")} className="font-bold">✓</span>}</div>
+        <h3 className="tier-title mt-3 text-[1.375rem] leading-tight">{x.name}</h3>
+        <p className="mt-1 text-sm font-normal">{i === 0 ? t("{amount} total spend", { amount: money(x.minSpendCents) }) : t("{amount} bill", { amount: money(x.singleOrderCents) })}</p>
+        {x.description && <p className="mt-2 whitespace-pre-line text-[13px]">{x.description}</p>}
+        <div className="mt-4 space-y-[13px]">{ps.length > 0 ? ps.map((p) => <p key={p.id} className="rounded-[20px] bg-[#EBF3FE] px-[18px] py-[14px] text-[13px] font-semibold leading-snug text-[#173B75]">{pill(p)}</p>) : <p className="text-[13px]">{t("Special perks are coming soon!")}</p>}</div></li>); })}</ul>
+    <footer className="mt-4 space-y-1 text-[13px]">{allFullPrice && <p>{t("All member discounts are for in-stock, full-price items.")}</p>}<p>{t("Monthly perk uses start fresh on the 1st of each month.")}</p></footer></section>);
 }

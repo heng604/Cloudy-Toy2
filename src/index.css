@@ -86,6 +86,9 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 /* Membership cards: Fredoka headings and numbers, Nunito text (Khmer = Nokora) */
 .member-look,html.lang-km .member-look{font-family:"Nunito","Nokora","Noto Sans Khmer",system-ui,sans-serif}
 .member-look .font-display,html.lang-km .member-look .font-display{font-family:"Fredoka","Nokora","Noto Sans Khmer",system-ui,sans-serif;font-weight:700}
+/* membership level cards: Inter + Noto Sans Khmer for rules and perks, Fredoka 700 for titles */
+.tier-levels,html.lang-km .tier-levels{font-family:"Inter","Noto Sans Khmer",system-ui,sans-serif;color:#5E7290}
+.tier-levels .tier-title,html.lang-km .tier-levels .tier-title{font-family:"Fredoka","Noto Sans Khmer",system-ui,sans-serif;font-weight:700;color:#1E3A5F}
 /* Admin Add / Edit Product window: cool palette, Inter + Kantumruy Pro */
 .admin-form,html.lang-km .admin-form{font-family:"Inter","Kantumruy Pro",system-ui,"Segoe UI",Roboto,sans-serif;background:#FFFFFF;color:#1E293B}
 .admin-form::backdrop{background:rgba(203,213,225,.72)}
@@ -113,6 +116,16 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .admin-form form>div:last-child button:not([type=button]){background:#0F7AE5}
 .admin-form form>div:last-child button:not([type=button]):hover:not(:disabled){background:#0B63BD}
 .admin-form [role=alert]{background:#FEF2F2;color:#DC2626}
-/* Membership tier cards: Fredoka 700 titles, Inter + Noto Sans Khmer text */
-.tier-cards,html.lang-km .tier-cards{font-family:"Inter","Noto Sans Khmer",system-ui,sans-serif}
-.tier-cards .font-display,html.lang-km .tier-cards .font-display{font-family:"Fredoka","Noto Sans Khmer",system-ui,sans-serif;font-weight:700}
+/* ---------- Admin > Membership: cozy one-blue look (dialogs keep their own .admin-form style) ---------- */
+.admin-shell:has(.member-admin){background:#F3F8FE}
+.admin-theme:has(.member-admin){background:#F3F8FE}
+.member-admin,html.lang-km .member-admin{font-family:"Inter","Noto Sans Khmer",system-ui,sans-serif;color:#5E7290}
+.member-admin .text-mute:not(dialog *),.member-admin .text-ink:not(dialog *){color:#5E7290}
+.member-admin :is(h1,h2,h3):not(dialog *){color:#173B75;font-weight:600}
+.member-admin .tier-name,html.lang-km .member-admin .tier-name{font-family:"Fredoka","Noto Sans Khmer",system-ui,sans-serif;font-weight:700;color:#173B75}
+.member-admin :is(.font-extrabold,.font-bold,b):not(dialog *){font-weight:500}
+.member-admin :is(button,a,th,.uppercase):not(dialog *){font-weight:600}
+.member-admin .text-2xl.font-extrabold:not(dialog *){font-weight:600;color:#173B75}
+.member-admin .font-mono:not(dialog *){font-family:inherit;font-variant-numeric:tabular-nums}
+.member-admin .shadow-soft:not(dialog *){box-shadow:0 8px 24px rgba(23,59,117,.05)}
+.member-admin.member-admin>section,.member-admin.member-admin>div>div.rounded-3xl{border-color:transparent;border-radius:26px;background:#FFFFFF}
