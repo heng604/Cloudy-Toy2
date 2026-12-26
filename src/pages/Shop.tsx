@@ -46,7 +46,7 @@ export default function Shop() {
   if (!all) return <Skeleton />;
   const q = (sp.get("q") ?? "").toLowerCase(), category = sp.get("category"), sort = sp.get("sort"), type = LABELS.find((l) => l.id === sp.get("type")), sale = sp.get("sale") === "1", fid = sp.get("festival");
   if (sale) return <SpecialOffers all={all} festivalId={fid} />; // the Special Offer button: event hero, promotion cards, offer products
-  let list = all.filter((p) => p.name.toLowerCase().includes(q) && (!category || p.category === category) && (!type || !!p.labels?.includes(type.id)));
+  let list = all.filter((p) => [p.name, p.nameKm, p.sku].some((x) => x?.toLowerCase().includes(q.trim())) && (!category || p.category === category) && (!type || !!p.labels?.includes(type.id)));
   const now = (p: (typeof list)[number]) => productPromo(p, promotions.campaigns, promotions.festivals).finalCents; // price after any category / festival discount
   if (sort === "price-asc") list = [...list].sort((a, b) => now(a) - now(b));
   if (sort === "price-desc") list = [...list].sort((a, b) => now(b) - now(a));

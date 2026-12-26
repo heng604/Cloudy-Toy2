@@ -22,8 +22,8 @@ export default function AddButton({ id, disabled, options = [], onPickImage, onP
         {bad && <p role="alert" className="mt-1.5 text-sm font-semibold text-red-600">{t("Please choose a {name}.", { name: g.name.toLowerCase() })}</p>}
       </div>); })}
     <div className="flex items-center gap-3"><label className="sr-only" htmlFor="qty">{t("Quantity")}</label>
-      <input id="qty" type="number" min={1} max={20} value={q} onChange={(e) => setQ(Math.max(1, Number(e.target.value) || 1))} className="w-20 rounded-full border border-sky-border px-3 py-2" />
-      <button disabled={disabled} onClick={addToCart} className="min-h-11 rounded-full bg-sky px-6 font-bold hover:bg-sky-hover disabled:opacity-50">{t("Add to cart")}</button>
+      <input id="qty" type="number" min={1} max={20} value={q} onChange={(e) => setQ(Math.max(1, Number(e.target.value) || 1))} className="product-qty w-20 rounded-full border-2 border-sky-border bg-white px-4 py-2 text-center" />
+      <button disabled={disabled} onClick={addToCart} className="btn-blue min-h-11 rounded-full px-6 font-bold disabled:cursor-not-allowed">{t("Add to cart")}</button>
       {done && <span role="status" className="text-sm text-mute">{t("Added to your cart")}{options.length ? ` (${optionText(options, picks)})` : ""}</span>}</div>
   </div>);
 }

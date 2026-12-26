@@ -25,7 +25,7 @@ export default function ProductPage() {
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-mute"><Link to="/shop" className="hover:underline">{t("Shop")}</Link>{p.category && <> <span aria-hidden="true">/</span> <Link to={`/shop?category=${encodeURIComponent(p.category)}`} className="hover:underline">{p.category}</Link></>}</nav>
       <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-12">
         <ProductGallery key={p.id} images={p.images} name={name} focus={focus} />
-        <div className="space-y-4 md:sticky md:top-24">
+        <div className="product-info space-y-4 md:sticky md:top-24">
           <div className="flex flex-wrap gap-2">{badgeLabels(p).filter(() => st !== "OUT").map((l) => <span key={l.id} className={`rounded-full px-3 py-1 text-sm font-extrabold uppercase tracking-wide ${LABEL_CLASS[l.id]}`}>{lang === "km" ? LABEL_SHORT[l.id].km : LABEL_SHORT[l.id].en}</span>)}{p.category && <span className="rounded-full bg-sky-pale px-3 py-1 text-sm font-semibold">{p.category}</span>}</div>
           <h1 className="product-title text-3xl font-extrabold leading-tight md:text-4xl">{name}</h1>
           {lang === "km" && p.nameKm && <p className="-mt-2 text-sm text-mute">{p.name}</p>}
