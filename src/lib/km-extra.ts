@@ -459,5 +459,8 @@ export const KM_EXTRA: Record<string, string> = {
   "Cloudy Toys: Little Toys, Big Happiness": "Cloudy Toys៖ ក្មេងលេងតូចៗ សុភមង្គលធំៗ",
   "Sorry, this item is sold out.": "សូមអភ័យទោស ទំនិញនេះអស់ហើយ។",
   "Search name or code": "ស្វែងរកឈ្មោះ ឬលេខកូដ",
+  "Your level": "កម្រិតរបស់អ្នក",
+  "My favourites": "ទំនិញដែលខ្ញុំចូលចិត្ត",
+  "No favourites yet. Tap the heart on a toy to save it here.": "មិនទាន់មានទំនិញចូលចិត្តទេ។ ចុចរូបបេះដូងលើទំនិញ ដើម្បីរក្សាទុកនៅទីនេះ។",
   "same as product": "ដូចតម្លៃផលិតផល",
 };

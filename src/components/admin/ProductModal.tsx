@@ -31,7 +31,7 @@ export default function ProductModal({ p, categories, onClose, onSaved, onManage
       setError(j.error ?? "Could not save. Please try again.");
     } catch { setError("Oops, we couldn't connect. Please try again in a moment."); } finally { setBusy(false); }
   }
-  return (<Modal wide icon="products" title={p ? t("Edit Product Details") : t("Add Product")} onClose={onClose}>{(close) => (
+  return (<Modal wide className="admin-form" icon="products" title={p ? t("Edit Product Details") : t("Add Product")} onClose={onClose}>{(close) => (
     <form onSubmit={(e) => submit(e, close)} className="p-5 sm:p-7">
       {p && <input type="hidden" name="id" value={p.id} />}
       <input type="hidden" name="festivalsSent" value="1" />

@@ -18,6 +18,7 @@ import Cart from "@/pages/Cart";
 const OfferDetail = lazy(() => import("@/pages/OfferDetail"));
 const Checkout = lazy(() => import("@/pages/Checkout"));
 const Payment = lazy(() => import("@/pages/Payment"));
+const Favorites = lazy(() => import("@/pages/Favorites"));
 const Login = lazy(() => import("@/pages/Login"));
 const AuthCallback = lazy(() => import("@/pages/AuthCallback"));
 const Account = lazy(() => import("@/pages/account/Account"));
@@ -40,6 +41,7 @@ function Shell() {
           <Route path="/shop" element={<Shop />} />
           <Route path="/product/:slug" element={<ProductPage />} />
           <Route path="/offer/:id" element={<OfferDetail />} />
+          <Route path="/favorites" element={<Favorites />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/payment/:orderNumber" element={<Payment />} />

@@ -83,3 +83,20 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .product-info .product-qty{font-weight:700}
 .product-info .product-desc,html.lang-km .product-info .product-desc{color:#4F628A}
 .product-info [role="radiogroup"] p{color:#132F78}
+/* Membership cards: Fredoka headings and numbers, Nunito text (Khmer = Nokora) */
+.member-look,html.lang-km .member-look{font-family:"Nunito","Nokora","Noto Sans Khmer",system-ui,sans-serif}
+.member-look .font-display,html.lang-km .member-look .font-display{font-family:"Fredoka","Nokora","Noto Sans Khmer",system-ui,sans-serif;font-weight:700}
+/* Admin Add / Edit Product window: cool palette, Inter + Kantumruy Pro */
+.admin-form,html.lang-km .admin-form{font-family:"Inter","Kantumruy Pro",system-ui,"Segoe UI",Roboto,sans-serif;background:#FFFFFF;color:#1E293B}
+.admin-form::backdrop{background:rgba(203,213,225,.72)}
+.admin-form header{background:#F7FAFC;border-color:#E2E8F0}
+.admin-form h2{font-weight:700;font-size:1.25rem;color:#1E293B}
+.admin-form h3,.admin-form label{font-weight:600;color:#1E293B}
+.admin-form input:not([type=checkbox]):not([type=file]),.admin-form select,.admin-form textarea{background:#F8FAFC;border-color:#CBD5E1;font-weight:400;color:#475569}
+.admin-form input:focus,.admin-form select:focus,.admin-form textarea:focus{border-color:#38A5E8;box-shadow:0 0 0 3px rgba(56,165,232,.25)}
+.admin-form input[type=checkbox]{accent-color:#0F7AE5}
+.admin-form section,.admin-form .border-sky-border{border-color:#E2E8F0}
+.admin-form input[lang=km]{font-family:"Kantumruy Pro","Inter",sans-serif;line-height:1.8}
+.admin-form form>div:last-child button{font-weight:500}
+.admin-form form>div:last-child button[type=button]{background:#FFFFFF;border-color:#CBD5E1;color:#475569}
+.admin-form form>div:last-child button:not([type=button]){background:linear-gradient(180deg,#38A5E8,#0F7AE5);color:#FFFFFF;font-weight:600;box-shadow:0 6px 16px rgba(15,122,229,.35)}
