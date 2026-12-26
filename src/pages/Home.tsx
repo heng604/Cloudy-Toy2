@@ -43,7 +43,7 @@ export default function Home() {
         <div className="text-center lg:text-left">
           <h1><span className="block font-display text-5xl font-bold leading-none text-[#1F3F8F] sm:text-7xl">Cloudy Toys</span><span className="mt-3 block font-['Caveat'] text-3xl font-bold text-[#2F6FD0] sm:text-4xl">♡ {t("Collect a little happiness")} ♡</span></h1>
           <p className="mx-auto mt-4 max-w-md text-[#3F5E8C] lg:mx-0">{t("Handpicked toys from our heart, bringing a little smile to your world.")}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3 lg:justify-start"><Link to="/shop" className="btn-blue inline-flex items-center gap-2 whitespace-nowrap rounded-full px-7 py-3 font-extrabold"><span aria-hidden="true">♥</span>{t("Shopping with Cloudy Toys now!")}</Link></div></div>
+          <div className="mt-6 flex flex-wrap justify-center gap-3 lg:justify-start"><Link to="/shop" className="btn-blue inline-flex max-w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-center font-extrabold sm:px-7"><span aria-hidden="true">♥</span>{t("Shopping with Cloudy Toys now!")}</Link></div></div>
         <div className="relative mx-auto w-full max-w-sm lg:max-w-none"><img src="/img/sidebar-mascot.png" alt="" width={812} height={522} className="h-auto w-full" /></div></div>
     </section>}
     {offers.length > 0 && <section className="mt-8"><SectionHead title={t("Special Offer")} sub={t("Unlock discounts and freebies automatically at checkout")} right={<Link to="/shop?sale=1" className="inline-flex items-center gap-1.5 rounded-full bg-[#DDF6E8] px-3.5 py-1.5 text-xs font-extrabold text-[#2F8F5B]"><span aria-hidden="true">🎁</span>{offers.length} {t("Live Offers")}</Link>} />

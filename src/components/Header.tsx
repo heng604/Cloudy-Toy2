@@ -48,16 +48,16 @@ export default function Header({ logoUrl = "/img/logo.png" }: { logoUrl?: string
   return (
     <header className="sticky top-0 z-50 border-b border-[#DCEBFB] bg-white/85 shadow-[0_4px_20px_rgba(74,134,216,.14)] backdrop-blur-md" onKeyDown={(e) => { if (e.key === "Escape") { setOpen(false); setMenu(false); } }}>
       <div className="page-wrap flex items-center justify-between gap-3 py-2 xl:py-3">
-        <Link to="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <Link to="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3 xl:shrink-0">
           <img src={logoUrl} alt="" width={56} height={56} style={{ ["--k" as string]: logoK }} className="h-[calc(2.75rem*var(--k))] w-[calc(2.75rem*var(--k))] shrink-0 rounded-full object-cover sm:h-[calc(3.5rem*var(--k))] sm:w-[calc(3.5rem*var(--k))]" />
-          <span className="min-w-0 leading-tight"><span className="block truncate font-display text-2xl font-bold text-[#1F3F8F] sm:text-[1.7rem]">Cloudy Toys</span><span className="hidden truncate text-[11px] font-semibold text-[#1F4E9C]/80 min-[400px]:block sm:text-xs">♡ {t("Collect a little happiness")} ♡</span></span></Link>
+          <span className="min-w-0 leading-tight"><span className="block truncate font-display text-xl font-bold text-[#1F3F8F] max-[359px]:text-base min-[480px]:text-2xl sm:text-[1.7rem]">Cloudy Toys</span><span className="hidden truncate text-[11px] font-semibold text-[#1F4E9C]/80 min-[520px]:block sm:text-xs">♡ {t("Collect a little happiness")} ♡</span></span></Link>
         <nav aria-label={t("Main menu")} className="hidden items-center gap-0.5 xl:flex">{links()}</nav>
         <div className="flex items-center gap-0.5 sm:gap-1.5">
           <form onSubmit={search} role="search" className="relative mr-1 hidden 2xl:block"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1F4E9C" strokeWidth="2.200" strokeLinecap="round" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.500-3.500" /></svg>
             <input type="search" name="q" key={loc.search} defaultValue={onShop ? q.get("q") ?? "" : ""} placeholder={`${t("Search name or code")}...`} aria-label={t("Search name or code")} className="h-10 w-56 rounded-full border-[1.5px] border-[#CFE3F8] bg-white pl-10 pr-4 text-sm shadow-soft placeholder:text-[#1F4E9C]/50 focus:outline-none focus:ring-2 focus:ring-[#4A86D8]/40" /></form>
           <button type="button" aria-label={open ? t("Close search") : t("Open search")} aria-expanded={open} onClick={() => { setOpen(!open); setMenu(false); }} className={`${icon} 2xl:hidden`}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6L6 18" /> : <><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.500-3.500" /></>}</svg></button>
-          <LangSwitch className="mx-0.5 sm:mx-1" />
+          <LangSwitch className="mx-0.5 max-[479px]:hidden sm:mx-1" />
           <Link to="/favorites" aria-label={t("My favourites")} title={t("My favourites")} aria-current={pathname === "/favorites" ? "page" : undefined} className={`${icon} ${pathname === "/favorites" ? ON : ""}`}><Svg size={21}><path d="M12 20.500s-7.500-4.600-9-9.400C2 7.800 4 5 7 5c2 0 3.600 1.100 5 3 1.400-1.900 3-3 5-3 3 0 5 2.800 4 6.100-1.500 4.800-9 9.400-9 9.400z" /></Svg>
             {favCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#FF5C8A] px-1 text-[11px] font-extrabold text-white">{favCount}</span>}</Link>
           <Link to="/account" aria-label={t("Account")} title={t("Account")} aria-current={acctOn ? "page" : undefined} className={`${icon} hidden lg:grid ${acctOn ? ON : ""}`}>{profile?.avatar ? <img src={profile.avatar} alt="" className={`h-8 w-8 rounded-full object-cover ring-2 ${acctOn ? "ring-white" : "ring-[#CFE3F8]"}`} /> : <UserIcon />}</Link>
@@ -79,6 +79,7 @@ export default function Header({ logoUrl = "/img/logo.png" }: { logoUrl?: string
                   <span className="flex items-center gap-2">{cart && <CartIcon />}{t(label)}</span>
                   {cart && count > 0 && <span key={count} className="badge-pop rounded-full bg-white px-2 text-sm" aria-label={`${count} items`}>{count}</span>}</Link></li>); })}
           </ul>
+          <div className="mt-3 flex justify-center min-[480px]:hidden"><LangSwitch /></div>
         </div>
       )}
       {open && (

@@ -32,7 +32,7 @@ export function ProfileHeader({ src, name, email }: { src?: string; name: string
   const { t } = useI18n(); const { tier } = useMembership();
   return (<div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center gap-3 px-1 sm:flex-row sm:items-end sm:gap-5">
     <Avatar src={src} name={name} size={168} className="!h-[120px] !w-[120px] -mt-[60px] border-4 !border-white bg-white shadow-soft sm:!h-[168px] sm:!w-[168px] sm:-mt-[84px] [&>span]:text-[3rem] sm:[&>span]:text-[4.2rem]" />
-    <div className="min-w-0 flex-1 pb-2 text-center sm:text-left"><h2 className="truncate font-display text-[1.75rem] font-extrabold leading-tight text-ink sm:text-[2rem]">{name}</h2>
+    <div className="w-full min-w-0 pb-2 text-center sm:w-auto sm:flex-1 sm:text-left"><h2 className="truncate font-display text-[1.75rem] font-extrabold leading-tight text-ink sm:text-[2rem]">{name}</h2>
       <p className="truncate text-[15px] text-mute">{email}</p>
       {tier && <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#EAE6FF] px-3 py-0.5 text-xs font-extrabold text-[#5B3FC8]"><TierBadge tier={tier} size={18} className="!rounded-full bg-transparent" />{t("{name} member", { name: tier.name })}</span>}</div>
     <Link to="/account/profile" className="mb-2 inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#E6EEFF] px-4 text-sm font-extrabold text-[#2B3FA8] hover:bg-[#D5E3FF]">✎ {t("Edit profile")}</Link></div>);
@@ -92,15 +92,15 @@ export function LevelsGrid() {
     return p.monthlyLimit > 0 ? `${text} (${t("max {n} a month", { n: p.monthlyLimit })})` : text;
   };
   return (<section aria-label={t("Membership Levels")} className="tier-levels rounded-[24px] bg-[#F4F7FC] p-4 sm:p-5">
-    <h2 className="tier-title text-[1.625rem] leading-tight">{t("Membership Levels")}</h2><p className="mt-1 text-[15px]">{t("You'll level up on your own as you shop with us.")}</p>
-    <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{ladder.map((x, i) => { const ps = x.perks.filter((p) => p.active); const mine = i === at, locked = i > at; return (
-      <li key={x.id} className={`rounded-[26px] bg-[#FFFFFF] p-6 sm:min-h-[23rem] ${mine ? "border-[1.5px] border-[#6CA4F2]" : "shadow-[0_8px_24px_rgba(23,59,117,0.05)]"}`}>
+    <h2 className="tier-title text-[clamp(1.375rem,1.1rem+1.2vw,1.75rem)] leading-tight">{t("Membership Levels")}</h2><p className="mt-1 text-[15px]">{t("You'll level up on your own as you shop with us.")}</p>
+    <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-3 xl:gap-4">{ladder.map((x, i) => { const ps = x.perks.filter((p) => p.active); const mine = i === at, locked = i > at; return (
+      <li key={x.id} className={`min-w-0 rounded-[26px] bg-[#FFFFFF] p-5 sm:p-6 lg:min-h-[23rem] lg:p-4 xl:p-5 ${mine ? "border-[1.5px] border-[#6CA4F2]" : "shadow-[0_8px_24px_rgba(23,59,117,0.05)]"}`}>
         <div className="flex items-start justify-between gap-2"><TierBadge tier={x} size={48} className="!rounded-[18px] !bg-[#EBF3FE]" />
           {mine ? <span className="rounded-full bg-[#2F74C0] px-3 py-1 text-[11px] font-bold uppercase text-white">{t("Your level")}</span>
             : locked ? <span role="img" aria-label={t("Locked")}><Padlock /></span> : <span role="img" aria-label={t("Reached")} className="font-bold">✓</span>}</div>
         <h3 className="tier-title mt-3 text-[1.375rem] leading-tight">{x.name}</h3>
         <p className="mt-1 text-sm font-normal">{i === 0 ? t("{amount} total spend", { amount: money(x.minSpendCents) }) : t("{amount} bill", { amount: money(x.singleOrderCents) })}</p>
         {x.description && <p className="mt-2 whitespace-pre-line text-[13px]">{x.description}</p>}
-        <div className="mt-4 space-y-[13px]">{ps.length > 0 ? ps.map((p) => <p key={p.id} className="rounded-[20px] bg-[#EBF3FE] px-[18px] py-[14px] text-[13px] font-semibold leading-snug text-[#173B75]">{pill(p)}</p>) : <p className="text-[13px]">{t("Special perks are coming soon!")}</p>}</div></li>); })}</ul>
+        <div className="mt-4 space-y-[13px]">{ps.length > 0 ? ps.map((p) => <p key={p.id} className="rounded-[20px] bg-[#EBF3FE] break-words px-[18px] py-[14px] text-sm lg:px-3 xl:px-4 xl:text-[13px] min-[1800px]:text-sm font-semibold leading-snug text-[#173B75]">{pill(p)}</p>) : <p className="text-[13px]">{t("Special perks are coming soon!")}</p>}</div></li>); })}</ul>
     <footer className="mt-4 space-y-1 text-[13px]">{allFullPrice && <p>{t("All member discounts are for in-stock, full-price items.")}</p>}<p>{t("Monthly perk uses start fresh on the 1st of each month.")}</p></footer></section>);
 }
