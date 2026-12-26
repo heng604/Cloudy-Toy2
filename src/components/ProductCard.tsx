@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { type Product, FALLBACK_IMG, parseOptions, badgeLabels, LABEL_CLASS, LABEL_SHORT, money, isPreorder, nameFor } from "@shared/products";
+import { type Product, FALLBACK_IMG, parseOptions, allSoldOut, optionPriceList, badgeLabels, LABEL_CLASS, LABEL_SHORT, money, isPreorder, nameFor } from "@shared/products";
 import { useCart } from "./CartProvider";
 import { useI18n } from "@/lib/i18n";
 import SafeImg from "./SafeImg";
@@ -11,7 +11,7 @@ const CartIcon = ({ s = 16 }: { s?: number }) => <svg width={s} height={s} viewB
 export default function ProductCard({ p, compact = false }: { p: Product; compact?: boolean }) {
   const { add } = useCart(); const nav = useNavigate(); const hasOpt = parseOptions(p.variants).length > 0; // a product with options must be opened so the customer can click one
   const { t, lang } = useI18n(); const { promotions } = usePromotions(); const promo = productPromo(p, promotions.campaigns, promotions.festivals); const { has, toggle } = useWishlist();
-  const img = p.images[0]; const out = p.stock <= 0; const pre = isPreorder(p); const name = nameFor(p, lang); const liked = has(p.id);
+  const img = p.images[0]; const out = p.stock <= 0 || allSoldOut(parseOptions(p.variants)); const range = optionPriceList(p).map((x) => productPromo({ ...p, price: x, salePrice: undefined }, promotions.campaigns, promotions.festivals).finalCents / 100); const priceText = range.length ? [...new Set([range[0], range[range.length - 1]])].map(money).join(" – ") : ""; const pre = isPreorder(p); const name = nameFor(p, lang); const liked = has(p.id);
   // price: the promotion price when a campaign / festival applies, otherwise the product's own sale price, otherwise the normal price
   const promoOn = promo.offCents > 0, saleOn = !promoOn && !!p.salePrice && p.salePrice < p.price;
   const now = promoOn ? promo.finalCents / 100 : saleOn ? (p.salePrice as number) : p.price, was = promoOn ? promo.baseCents / 100 : p.price;
@@ -33,9 +33,9 @@ export default function ProductCard({ p, compact = false }: { p: Product; compac
       <div className={`flex flex-1 flex-col ${compact ? "gap-1 px-1.5 pb-1 pt-2" : "gap-2 px-2 pb-2 pt-3"}`}>
         <Link to={`/product/${p.slug}`} className={`block break-words font-display font-semibold leading-snug text-[#1F3F8F] hover:underline ${compact ? "line-clamp-2 text-xs" : "line-clamp-2 min-h-[2.6rem] text-[15px] sm:text-base"}`}>{name}</Link>
         <p className="flex min-h-[1.75rem] flex-wrap items-center gap-x-2 gap-y-1">
-          {percent > 0 && <s className="text-xs text-[#8A9BB5] sm:text-sm">{money(was)}</s>}
-          <span className={`font-display font-bold text-[#E8336D] ${compact ? "text-sm" : "text-lg sm:text-xl"}`}>{money(now)}</span>
-          {percent > 0 && <span className="rounded-full bg-[#FF5C8A] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-white sm:text-xs">{percent}% {t("OFF")}</span>}
+          {!priceText && percent > 0 && <s className="text-xs text-[#8A9BB5] sm:text-sm">{money(was)}</s>}
+          <span className={`font-display font-bold text-[#E8336D] ${compact ? "text-sm" : "text-lg sm:text-xl"}`}>{priceText || money(now)}</span>
+          {!priceText && percent > 0 && <span className="rounded-full bg-[#FF5C8A] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-white sm:text-xs">{percent}% {t("OFF")}</span>}
         </p>
         {compact && <p className={`flex items-center gap-1 text-[11px] font-bold ${out ? "text-slate-500" : "text-[#2F8F5B]"}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${out ? "bg-slate-400" : "bg-[#2F8F5B]"}`} />{out ? t("Out of stock") : t("In Stock")}</p>}
         <button type="button" disabled={out} onClick={() => (hasOpt ? nav(`/product/${p.slug}`) : add(p.id))} className={`btn-blue mt-auto flex w-full items-center justify-center gap-2 rounded-full font-bold disabled:cursor-not-allowed ${compact ? "min-h-8 text-xs" : "min-h-11 text-sm sm:text-base"}`}>{!out && <CartIcon s={compact ? 13 : 17} />}{out ? t("Out of stock") : hasOpt ? t("Choose options") : pre ? t("Pre-order now") : t("Add to cart")}</button>

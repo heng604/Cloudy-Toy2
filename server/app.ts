@@ -46,7 +46,7 @@ import { tierByOrders, levelAfter, memberBenefits, memberSpendOf, monthUsage, ch
 import { getOverrides, setOverride } from "./lib/memberStore";
 import { autoDiscounts, autoTotal, preorderSplit, checkPreorder, checkCampaign, checkFestival, MAX_CAMPAIGNS, MAX_FESTIVALS, bogoGifts, freeShippingRule, fullPriceCents, codeEligibleCents } from "../shared/promotions";
 import { isSlug, isBuiltin, MAX_CONTENT, MAX_TITLE, MAX_CUSTOM_PAGES, SLUG_RE, RESERVED_SLUGS, PAGE_DEFS, allDefs } from "../shared/pages";
-import { isPreorder, LABEL_IDS, checkPreorderDates, preorderPhase, dayShort, OPTION_LIMITS, isValidOption, parseOptions, serializeOptions, pruneOptionImages } from "../shared/products";
+import { isPreorder, LABEL_IDS, checkPreorderDates, preorderPhase, dayShort, OPTION_LIMITS, isValidOption, forOption, parseOptions, serializeOptions, pruneOptionImages } from "../shared/products";
 
 import type { StoredOrder } from "../shared/types";
 import { publicOrder } from "./lib/publicOrder";
@@ -102,7 +102,7 @@ const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Re
 const files = (req: Request, name: string) => ((req.files as Express.Multer.File[] | undefined) ?? []).filter((f) => f.fieldname === name && f.size > 0);
 const fld = (req: Request, k: string) => String((req.body as Record<string, unknown>)?.[k] ?? "");
 const all = (req: Request, k: string): string[] => { const v = (req.body as Record<string, unknown>)?.[k]; return v === undefined ? [] : Array.isArray(v) ? v.map(String) : [String(v)]; };
-const catalogOf = (products: Awaited<ReturnType<typeof listProducts>>) => new Map<string, PricedProduct>(products.map((p) => [p.id, { id: p.id, name: p.name, priceCents: Math.round(p.price * 100), saleCents: p.salePrice ? Math.round(p.salePrice * 100) : null, stock: p.stock, active: true }]));
+const catalogOf = (products: Awaited<ReturnType<typeof listProducts>>) => new Map<string, PricedProduct>(products.map((p) => [p.id, { id: p.id, name: p.name, priceCents: Math.round(p.price * 100), saleCents: p.salePrice ? Math.round(p.salePrice * 100) : null, stock: p.stock, active: true, options: parseOptions(p.variants) }]));
 
 /** The customer's level, worked out from what they have paid so far (always read fresh from the orders, so it is automatic). */
 const memberOf = async (email: string | undefined, tiers: Tier[]) => {
@@ -153,11 +153,11 @@ api.post("/checkout", requireUser, wrap(async (req, res) => {
     const t0 = computeTotals(lines, catalog, ship); const byId = new Map(products.map((p) => [p.id, p]));
     // automatic campaigns first (stack, never more than the subtotal), then the typed code takes its % off what is left
     const auto = autoDiscounts(t0.items.map((i) => ({ category: byId.get(i.productId)?.category ?? "", lineCents: i.lineCents, productId: i.productId, qty: i.qty })), promos.campaigns, promos.festivals);
-    const mb = memberBenefits(member.tier, { subtotalCents: t0.subtotalCents, leftCents: t0.subtotalCents - autoTotal(auto), preorderCents: preOf(t0.items), fullPriceCents: fullPriceCents(t0.items.flatMap((i) => { const p = byId.get(i.productId); return p ? [{ p, lineCents: i.lineCents }] : []; }), promos.campaigns, promos.festivals) }, member.used); auto.push(...mb.discounts); const memberPerks = [...mb.perks, ...(memFree && !freeShip ? memShip.shipPerks : [])]; // the member's level specials stack after the shop's campaigns
+    const mb = memberBenefits(member.tier, { subtotalCents: t0.subtotalCents, leftCents: t0.subtotalCents - autoTotal(auto), preorderCents: preOf(t0.items), fullPriceCents: fullPriceCents(t0.items.flatMap((i) => { const p = byId.get(i.productId); return p ? [{ p: forOption(p, parseOptions(p.variants), lines[t0.items.indexOf(i)]?.option), lineCents: i.lineCents }] : []; }), promos.campaigns, promos.festivals) }, member.used); auto.push(...mb.discounts); const memberPerks = [...mb.perks, ...(memFree && !freeShip ? memShip.shipPerks : [])]; // the member's level specials stack after the shop's campaigns
     let discount = autoTotal(auto);
     if (codeIn) { // admin-created codes only (% off the subtotal); checked on the server, never trusted from the browser
       if (member.isMember) return res.status(400).json({ error: "Discount codes are for customers without a membership. Members get their level specials instead." });
-      const codeBase = Math.min(codeEligibleCents(t0.items.flatMap((i) => { const p = byId.get(i.productId); return p ? [{ p, lineCents: i.lineCents }] : []; }), promos.campaigns, promos.festivals), t0.subtotalCents - discount);
+      const codeBase = Math.min(codeEligibleCents(t0.items.flatMap((i) => { const p = byId.get(i.productId); return p ? [{ p: forOption(p, parseOptions(p.variants), lines[t0.items.indexOf(i)]?.option), lineCents: i.lineCents }] : []; }), promos.campaigns, promos.festivals), t0.subtotalCents - discount);
       if (codeBase <= 0) return res.status(400).json({ error: "This code only works on products without a discount. Pre-order products and products that already have a sale or promotion are not included." });
       const ev = await resolveDiscount(codeIn, [{ lineCents: codeBase }], true, acct?.email ?? undefined);
       if (!ev.ok) return res.status(400).json({ error: ev.error });
@@ -209,7 +209,7 @@ api.post("/checkout", requireUser, wrap(async (req, res) => {
 /** Preview only: tells the customer how much a code takes off. Does NOT use up the code. */
 api.post("/discount/validate", wrap(async (req, res) => {
   if (tooMany(`v:${clientKey(req)}`)) return res.status(429).json({ error: "Too many tries. Please wait a minute." });
-  const b = z.object({ code: z.string().max(40), lines: z.array(z.object({ productId: z.string(), qty: z.number().int().min(1).max(99) })).min(1).max(50), useMember: z.boolean().optional() }).safeParse(req.body);
+  const b = z.object({ code: z.string().max(40), lines: z.array(z.object({ productId: z.string(), qty: z.number().int().min(1).max(99), option: z.string().max(OPTION_LIMITS.selected).optional() })).min(1).max(50), useMember: z.boolean().optional() }).safeParse(req.body);
   if (!b.success) return res.status(400).json({ error: "Bad request" });
   const code = normalizeCode(b.data.code);
   if (!CODE_RE.test(code)) return res.status(400).json({ error: "That discount code is not valid." });
@@ -219,7 +219,7 @@ api.post("/discount/validate", wrap(async (req, res) => {
     /* codes are for non-members only, and only on products with no discount (same as checkout) */
     const mem = await memberOf(who?.email ?? undefined, promos.membership).catch(() => noMember); const byId = new Map(products.map((p) => [p.id, p]));
     if (mem.isMember) return res.status(400).json({ error: "Discount codes are for customers without a membership. Members get their level specials instead." });
-    const codeBase = Math.min(codeEligibleCents(t.items.flatMap((i) => { const p = byId.get(i.productId); return p ? [{ p, lineCents: i.lineCents }] : []; }), promos.campaigns, promos.festivals), t.subtotalCents - autoTotal(auto));
+    const codeBase = Math.min(codeEligibleCents(t.items.flatMap((i) => { const p = byId.get(i.productId); return p ? [{ p: forOption(p, parseOptions(p.variants), b.data.lines[t.items.indexOf(i)]?.option), lineCents: i.lineCents }] : []; }), promos.campaigns, promos.festivals), t.subtotalCents - autoTotal(auto));
     if (codeBase <= 0) return res.status(400).json({ error: "This code only works on products without a discount. Pre-order products and products that already have a sale or promotion are not included." });
     const ev = await resolveDiscount(code, [{ lineCents: codeBase }], false, who?.email ?? undefined);
     return ev.ok ? res.json({ code, discountCents: ev.discountCents }) : res.status(400).json({ error: ev.error });

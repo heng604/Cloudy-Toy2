@@ -457,4 +457,6 @@ export const KM_EXTRA: Record<string, string> = {
   "You have {n} pts": "អ្នកមាន {n} ពិន្ទុ",
   "Gifts you've swapped so far ♡": "អំណោយដែលអ្នកបានប្តូររហូតមកដល់ឥឡូវ ♡",
   "Cloudy Toys: Little Toys, Big Happiness": "Cloudy Toys៖ ក្មេងលេងតូចៗ សុភមង្គលធំៗ",
+  "Sorry, this item is sold out.": "សូមអភ័យទោស ទំនិញនេះអស់ហើយ។",
+  "same as product": "ដូចតម្លៃផលិតផល",
 };

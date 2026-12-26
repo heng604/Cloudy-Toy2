@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useCart } from "@/components/CartProvider";
+import { forOption } from "@shared/products";
 import { money } from "@shared/products";
 import type { CartProduct } from "@shared/cartTypes";
 import type { Area, Method } from "@shared/delivery";
@@ -38,7 +39,7 @@ export default function CheckoutForm({ fees, products, telegram = "", facebook =
   const avail: Record<Method, boolean> = { BAKONG: bakong && methodOn(site, "BAKONG"), QR_IMAGE: methodOn(site, "QR_IMAGE"), COD: methodOn(site, "COD") && area === "PHNOM_PENH" && !hasPre };
   const firstOn = (["BAKONG", "QR_IMAGE", "COD"] as Method[]).find((m) => avail[m]);
   const method: Method = pick && avail[pick] ? pick : firstOn ?? "QR_IMAGE"; // the customer's own choice wins while it is available; otherwise the first option that is on
-  const items = lines.map((l) => ({ l, p: products.find((p) => p.id === l.id) })).filter((x) => x.p);
+  const items = lines.map((l) => ({ l, p: products.find((p) => p.id === l.id) })).map(({ l, p }) => ({ l, p: p && forOption(p, p.options ?? [], l.opt) })).filter((x) => x.p);
   const subtotal = items.reduce((s, x) => s + (x.p!.salePrice ?? x.p!.price) * x.l.qty, 0);
   const autos0 = autoDiscounts(items.map((x) => ({ category: x.p!.category ?? "", lineCents: Math.round((x.p!.salePrice ?? x.p!.price) * 100) * x.l.qty, productId: x.p!.id, qty: x.l.qty })), promotions.campaigns, promotions.festivals);
   const { tier: memTier, spendCents: memSpend, isMember: isMem } = useMembership(), noCode = !!memTier || isMem, subC = Math.round(subtotal * 100), memAll = memberBenefits(memTier, { subtotalCents: subC, leftCents: subC - autoTotal(autos0), preorderCents: items.reduce((n, x) => (x.p!.preorder ? n + Math.round((x.p!.salePrice ?? x.p!.price) * 100) * x.l.qty : n), 0), fullPriceCents: fullPriceCents(items.map((x) => ({ p: x.p!, lineCents: Math.round((x.p!.salePrice ?? x.p!.price) * 100) * x.l.qty })), promotions.campaigns, promotions.festivals) }), mem = memAll, autos = [...autos0, ...mem.discounts], autoOff = autoTotal(autos) / 100; // the customer's membership level specials
@@ -48,7 +49,7 @@ export default function CheckoutForm({ fees, products, telegram = "", facebook =
   if (!items.length) return <p className="rounded-3xl bg-white/90 p-8 text-center shadow-soft">{t("Your cart is empty, so there is nothing to check out yet.")} <Link to="/shop" className="underline">{t("Find a toy you'll love")}</Link></p>;
   async function applyCode() {
     if (noCode || !code.trim() || checking) return; setChecking(true); setCodeMsg(""); setApplied(null);
-    const res = await api("/discount/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, lines: lines.map((l) => ({ productId: l.id, qty: l.qty })) }) });
+    const res = await api("/discount/validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, lines: lines.map((l) => ({ productId: l.id, qty: l.qty, ...(l.opt ? { option: l.opt } : {}) })) }) });
     const d = await res.json().catch(() => ({})); setChecking(false);
     if (!res.ok) { setCodeMsg(t(d.error ?? "Oops, we couldn't check that code. Please try again.")); return; }
     setApplied({ code: d.code, cents: d.discountCents }); setCodeMsg("");

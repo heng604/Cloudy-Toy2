@@ -91,7 +91,7 @@ var areaLabel = (o) => o.area === "PHNOM_PENH" ? "Phnom Penh" : o.province ? `Pr
 var methodLabel = (m) => m === "COD" ? "Pay with delivery" : m === "BAKONG" ? "Bakong KHQR" : "QR image payment";
 
 // shared/products.ts
-var LABELS = [{ id: "new_arrival", en: "New Arrival", km: "\u1798\u1780\u1790\u17D2\u1798\u17B8" }, { id: "restock", en: "Restock", km: "\u1785\u17BC\u179B\u179F\u17D2\u178F\u17BB\u1780\u17A1\u17BE\u1784\u179C\u17B7\u1789" }, { id: "limited_edition", en: "Limited Edition", km: "\u1785\u17C6\u1793\u17BD\u1793\u1780\u17C6\u178E\u178F\u17CB" }, { id: "preorder", en: "Pre-Order Item", km: "\u1780\u1798\u17D2\u1798\u1784\u17CB\u1798\u17BB\u1793" }, { id: "best_seller", en: "Best Seller", km: "\u179B\u1780\u17CB\u178A\u17B6\u1785\u17CB\u1794\u17C6\u1795\u17BB\u178F" }];
+var LABELS = [{ id: "in_stock", en: "In Stock", km: "\u1798\u17B6\u1793\u179F\u17D2\u178F\u17BB\u1780" }, { id: "new_arrival", en: "New Arrival", km: "\u1798\u1780\u1790\u17D2\u1798\u17B8" }, { id: "restock", en: "Restock", km: "\u1785\u17BC\u179B\u179F\u17D2\u178F\u17BB\u1780\u17A1\u17BE\u1784\u179C\u17B7\u1789" }, { id: "limited_edition", en: "Limited Edition", km: "\u1785\u17C6\u1793\u17BD\u1793\u1780\u17C6\u178E\u178F\u17CB" }, { id: "preorder", en: "Pre-Order Item", km: "\u1780\u1798\u17D2\u1798\u1784\u17CB\u1798\u17BB\u1793" }, { id: "best_seller", en: "Best Seller", km: "\u179B\u1780\u17CB\u178A\u17B6\u1785\u17CB\u1794\u17C6\u1795\u17BB\u178F" }];
 var LABEL_IDS = LABELS.map((l) => l.id);
 var isPreorder = (p) => !!p.labels?.includes("preorder");
 var isoDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && (/* @__PURE__ */ new Date(`${v}T00:00:00Z`)).toISOString().slice(0, 10) === v;
@@ -153,13 +153,24 @@ function cleanOptionGroups(input) {
       const src = typeof im[v] === "string" ? im[v].trim() : "";
       if (src && src.length <= OPTION_LIMITS.src) images[v] = src;
     }
+    const pr = g?.prices;
+    const prices = {};
+    if (pr && typeof pr === "object") for (const v of values) {
+      const n = Number(pr[v]);
+      if (n > 0 && n <= 1e5) prices[v] = Math.round(n * 100) / 100;
+    }
+    const so = g?.soldOut;
+    const soldOut = Array.isArray(so) ? values.filter((v) => so.includes(v)) : [];
+    const extra = { ...Object.keys(prices).length ? { prices } : {}, ...soldOut.length ? { soldOut } : {} };
     if (name && values.length) {
       const same = out.find((o) => o.name.toLowerCase() === name.toLowerCase());
       if (same) {
         same.values = [.../* @__PURE__ */ new Set([...same.values, ...values])].slice(0, OPTION_LIMITS.values);
         same.images = { ...same.images, ...images };
         if (!Object.keys(same.images).length) delete same.images;
-      } else out.push({ name, values, ...Object.keys(images).length ? { images } : {} });
+        if (extra.prices) same.prices = { ...same.prices, ...extra.prices };
+        if (extra.soldOut) same.soldOut = [.../* @__PURE__ */ new Set([...same.soldOut ?? [], ...extra.soldOut])];
+      } else out.push({ name, values, ...Object.keys(images).length ? { images } : {}, ...extra });
     }
   }
   return out.slice(0, OPTION_LIMITS.groups);
@@ -207,6 +218,16 @@ function isValidOption(groups, opt) {
   };
   return walk(0, s);
 }
+var picked = (opt, g, v) => `${OPTION_SEP}${opt ?? ""}${OPTION_SEP}`.includes(`${OPTION_SEP}${g}: ${v}${OPTION_SEP}`);
+function optionPrice(groups, opt) {
+  for (const g of groups) for (const v of g.values) if (g.prices?.[v] && picked(opt, g.name, v)) return g.prices[v];
+  return void 0;
+}
+var optionSoldOut = (groups, opt) => groups.some((g) => g.soldOut?.some((v) => picked(opt, g.name, v)));
+function forOption(p, groups, opt) {
+  const price2 = optionPrice(groups, opt);
+  return { ...p, ...price2 ? { price: price2, salePrice: void 0 } : {}, ...optionSoldOut(groups, opt) ? { stock: 0 } : {} };
+}
 
 // shared/admin.ts
 var ADMIN_EMAILS = ["toyscloudy@gmail.com", "seangheng2006@gmail.com"];
@@ -232,7 +253,7 @@ function must(r) {
 }
 
 // shared/types.ts
-var DEFAULT_SETTINGS = { shipPhnomPenhCents: 150, shipProvinceCents: 200, telegramUrl: "", facebookUrl: "", instagramUrl: "", logoUrl: "/img/logo.png", banners: [], categories: [], categoryImages: {}, offerHeroImage: "", offerMascotImage: "", offerFooterImage: "", offerDetailImage: "", productsBannerImage: "", membershipBannerImage: "", newArrivalBannerImage: "", preorderBannerImage: "", offerFullImage: "", offerMascotScale: 100, imageSizes: {}, offerHeroText: true, offerFooterButton: true, qrUrl: "/img/qr-pay.png", payBakong: "on", payQr: "on", payCod: "on" };
+var DEFAULT_SETTINGS = { shipPhnomPenhCents: 150, shipProvinceCents: 200, telegramUrl: "", facebookUrl: "", instagramUrl: "", logoUrl: "/img/logo.png", banners: [], categories: [], categoryImages: {}, offerHeroImage: "", offerMascotImage: "", offerFooterImage: "", offerDetailImage: "", productsBannerImage: "", membershipBannerImage: "", giftBackgroundImage: "", giftBackgroundColor: "", newArrivalBannerImage: "", preorderBannerImage: "", offerFullImage: "", offerMascotScale: 100, imageSizes: {}, offerHeroText: true, offerFooterButton: true, qrUrl: "/img/qr-pay.png", payBakong: "on", payQr: "on", payCod: "on" };
 
 // server/lib/settings.ts
 var cache = null;
@@ -688,6 +709,7 @@ var isRole = (v) => ROLES.includes(v);
 var ALL = ["orders", "products", "pages", "promotions", "settings", "staff"];
 var PERMS = { owner: ALL, admin: ALL.filter((p) => p !== "staff"), editor: ["products", "pages"] };
 var can = (role, p) => !!role && PERMS[role].includes(p);
+var ROLE_NAME = { owner: "Owner", admin: "Admin", editor: "Editor" };
 
 // server/lib/staff.ts
 var REMOVED = "__removed__";
@@ -1037,6 +1059,7 @@ var DEFAULT_PROMOTIONS = { preorder: DEFAULT_PREORDER, campaigns: [], festivals:
 var MAX_CAMPAIGNS = 20;
 var MAX_FESTIVALS = 20;
 var MAX_FESTIVAL_PRODUCTS = 500;
+var usd3 = (c) => `$${(c / 100).toFixed(2)}`;
 var cleanImage = (v) => {
   const s = String(v ?? "").trim();
   return s === "" ? "" : s.length <= 300 && /^(\/api\/img\/[a-z0-9-]+\.(webp|jpg|png)|https:\/\/[^\s"'<>]+)$/.test(s) ? s : null;
@@ -1134,6 +1157,21 @@ function normalizePromotions(v) {
   const memberPointCents = isPointCents(o.memberPointCents) ? o.memberPointCents : DEFAULT_POINT_CENTS;
   return { preorder: pre.ok ? pre.value : DEFAULT_PREORDER, campaigns, festivals, membership: normalizeTiers(o.membership, memberPointCents), memberPointCents };
 }
+function campaignDetail(c, nameOf = () => "the free gift") {
+  if (c.kind === "spend_amount") return c.minSpendCents > 0 ? `Orders of ${usd3(c.minSpendCents)} or more get ${usd3(c.amountCents)} off` : `${usd3(c.amountCents)} off every order`;
+  if (c.kind === "spend_percent") return c.minSpendCents > 0 ? `Orders of ${usd3(c.minSpendCents)} or more get ${c.percent}% off` : `${c.percent}% off every order`;
+  if (c.kind === "spend_gift") return `Orders of ${usd3(c.minSpendCents)} or more get ${c.getQty ?? 1} ${nameOf(c.bonusProductId ?? "")} FREE`;
+  if (c.kind === "category_amount") return `${usd3(c.amountCents)} off each ${c.category} product`;
+  if (c.kind === "product_amount") return `${usd3(c.amountCents)} off each of ${(c.productIds ?? []).length} selected product${(c.productIds ?? []).length === 1 ? "" : "s"}`;
+  if (c.kind === "product_percent") return `${c.percent}% off ${(c.productIds ?? []).length} selected product${(c.productIds ?? []).length === 1 ? "" : "s"}`;
+  if (c.kind === "bogo") return `Buy ${c.buyQty ?? 1}${c.buyType === "product" && c.buyTarget ? ` ${nameOf(c.buyTarget)}` : c.buyTarget ? ` ${c.buyTarget}` : ""}, get ${c.getQty ?? 1} ${nameOf(c.bonusProductId ?? "")} FREE`;
+  if (c.kind === "free_shipping") {
+    const where = c.area === "PHNOM_PENH" ? "Free Phnom Penh delivery" : "Free delivery";
+    return (c.minQty ?? 0) > 0 ? `${where} on orders of ${c.minQty} items or more` : c.minSpendCents > 0 ? `${where} on orders of ${usd3(c.minSpendCents)} or more` : `${where} on every order`;
+  }
+  return `${c.percent}% off all ${c.category} products`;
+}
+var campaignLabel = (c) => ({ spend_amount: "Spend & Save", spend_percent: "Spend & Save", spend_gift: "Spend & Save", category_percent: `${c.percent}% OFF Collection`, product_percent: `${c.percent}% OFF Collection`, category_amount: `$${(c.amountCents / 100).toFixed(2)} OFF Collection`, product_amount: `$${(c.amountCents / 100).toFixed(2)} OFF Collection`, bogo: "BOGO Bundle", free_shipping: "Free Shipping" })[c.kind];
 function campaignLive(c, now = Date.now()) {
   if (!c.active) return false;
   if (!c.startDate || !c.endDate) return true;
@@ -1168,6 +1206,7 @@ function festivalPhase(f, now = Date.now()) {
   return d2 < f.startDate ? "upcoming" : d2 > f.endDate ? "ended" : "live";
 }
 var liveFestivals = (festivals, now = Date.now()) => (festivals ?? []).filter((f) => festivalPhase(f, now) === "live");
+var festivalDetail = (f) => f.percent > 0 ? `${f.percent}% off ${f.productIds.length} selected product${f.productIds.length === 1 ? "" : "s"}` : `${f.productIds.length} selected product${f.productIds.length === 1 ? "" : "s"}`;
 function autoDiscounts(lines, campaigns, festivals = [], now = Date.now()) {
   const subtotal = lines.reduce((s, l) => s + l.lineCents, 0);
   let left = subtotal;
@@ -1354,9 +1393,9 @@ function sigV4Authorization(o) {
 `).join("");
   const signedHeaders = names.join(";");
   const canonicalRequest = [o.method, o.path, o.query ?? "", canonicalHeaders, signedHeaders, o.payloadHash].join("\n");
-  const day = o.amzDate.slice(0, 8), scope = `${day}/${o.region}/${o.service}/aws4_request`;
+  const day2 = o.amzDate.slice(0, 8), scope = `${day2}/${o.region}/${o.service}/aws4_request`;
   const toSign = ["AWS4-HMAC-SHA256", o.amzDate, scope, sha256hex(canonicalRequest)].join("\n");
-  const kSigning = hmac(hmac(hmac(hmac("AWS4" + o.secretKey, day), o.region), o.service), "aws4_request");
+  const kSigning = hmac(hmac(hmac(hmac("AWS4" + o.secretKey, day2), o.region), o.service), "aws4_request");
   const signature = createHmac("sha256", kSigning).update(toSign).digest("hex");
   return `AWS4-HMAC-SHA256 Credential=${o.accessKey}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
 }
@@ -1892,7 +1931,7 @@ async function deleteProofs(paths) {
 var PP_OFFSET_MS = 7 * 3600 * 1e3;
 var dayKey = (iso) => new Date(Date.parse(iso) + PP_OFFSET_MS).toISOString().slice(0, 10);
 var stamp = (iso) => new Date(Date.parse(iso) + PP_OFFSET_MS).toISOString().slice(0, 16).replace("T", " ");
-var usd3 = (c) => `$${(c / 100).toFixed(2)}`;
+var usd4 = (c) => `$${(c / 100).toFixed(2)}`;
 function filterOrders(orders, f) {
   const q = (f.q ?? "").trim().toLowerCase();
   return orders.filter((o) => {
@@ -1945,7 +1984,7 @@ function ordersDataset(rows) {
     rows,
     ...orderNotes(rows, "Hello Cloudy Toys team! Here are your orders, newest first, so you can see who is waiting and who has paid."),
     pdf: [{ header: "Order #", chars: 18 }, { header: "Date", chars: 16 }, { header: "Customer", chars: 20 }, { header: "Phone", chars: 14 }, { header: "Area", chars: 10 }, { header: "Method", chars: 16 }, { header: "Status", chars: 8 }, { header: "Qty", chars: 4, right: true }, { header: "Total", chars: 10, right: true }],
-    pdfRow: (o) => [o.orderNumber, stamp(o.createdAt), o.customer.name, o.customer.phone, area(o), methodLabel(o.method), o.paymentStatus, String(qty(o)), usd3(o.totalCents)]
+    pdfRow: (o) => [o.orderNumber, stamp(o.createdAt), o.customer.name, o.customer.phone, area(o), methodLabel(o.method), o.paymentStatus, String(qty(o)), usd4(o.totalCents)]
   };
 }
 var products = (o) => o.items.map((i) => i.name).join("; ");
@@ -1969,9 +2008,9 @@ function transactionsDataset(rows) {
     csv,
     rows,
     intro: "Hello Cloudy Toys team! Here is what you sold: each order with its toys, quantity and what the customer paid for them (delivery is in the Delivery Report).",
-    summary: [["Orders", n0(rows.length)], ["Toys sold", n0(rows.reduce((t, o) => t + qty(o), 0))], ["Invoice discounts", usd3(rows.reduce((t, o) => t + o.discountCents, 0))], ["Total sale", usd3(rows.reduce((t, o) => t + saleCents(o), 0))]],
+    summary: [["Orders", n0(rows.length)], ["Toys sold", n0(rows.reduce((t, o) => t + qty(o), 0))], ["Invoice discounts", usd4(rows.reduce((t, o) => t + o.discountCents, 0))], ["Total sale", usd4(rows.reduce((t, o) => t + saleCents(o), 0))]],
     pdf: [{ header: "Date", chars: 15 }, { header: "Order number", chars: 17 }, { header: "Product", chars: 28 }, { header: "Customer", chars: 18 }, { header: "Sold QTY", chars: 10, right: true }, { header: "Sub Amount", chars: 11, right: true }, { header: "Invoice Discount", chars: 13, right: true }, { header: "Total Sale", chars: 11, right: true }],
-    pdfRow: (o) => [stamp(o.createdAt), o.orderNumber, products(o), o.customer.name, String(qty(o)), usd3(o.subtotalCents), usd3(o.discountCents), usd3(saleCents(o))]
+    pdfRow: (o) => [stamp(o.createdAt), o.orderNumber, products(o), o.customer.name, String(qty(o)), usd4(o.subtotalCents), usd4(o.discountCents), usd4(saleCents(o))]
   };
 }
 function deliveryDataset(rows) {
@@ -1991,12 +2030,12 @@ function deliveryDataset(rows) {
     csv,
     rows,
     intro: "Hello Cloudy Toys team! Here are your deliveries: what each customer owes, the delivery fee, and whether the parcel is ready to go.",
-    summary: [["Deliveries", n0(rows.length)], ["Ready to deliver", n0(rows.filter((o) => o.paymentStatus === "PAID").length)], ["Delivery fees", usd3(rows.reduce((t, o) => t + o.shippingCents, 0))], ["Total sale", usd3(rows.reduce((t, o) => t + o.totalCents, 0))]],
+    summary: [["Deliveries", n0(rows.length)], ["Ready to deliver", n0(rows.filter((o) => o.paymentStatus === "PAID").length)], ["Delivery fees", usd4(rows.reduce((t, o) => t + o.shippingCents, 0))], ["Total sale", usd4(rows.reduce((t, o) => t + o.totalCents, 0))]],
     pdf: [{ header: "Date", chars: 15 }, { header: "Order number", chars: 17 }, { header: "Customer", chars: 20 }, { header: "Sub Amount", chars: 11, right: true }, { header: "Discount", chars: 10, right: true }, { header: "Delivery Fee", chars: 11, right: true }, { header: "Total Sale", chars: 11, right: true }, { header: "Delivery Status", chars: 22 }],
-    pdfRow: (o) => [stamp(o.createdAt), o.orderNumber, o.customer.name, usd3(o.subtotalCents), usd3(o.discountCents), usd3(o.shippingCents), usd3(o.totalCents), deliveryStatus(o)]
+    pdfRow: (o) => [stamp(o.createdAt), o.orderNumber, o.customer.name, usd4(o.subtotalCents), usd4(o.discountCents), usd4(o.shippingCents), usd4(o.totalCents), deliveryStatus(o)]
   };
 }
-var orderNotes = (rows, intro) => ({ intro, summary: [["Orders", n0(rows.length)], ["Paid", n0(rows.filter((o) => o.paymentStatus === "PAID").length)], ["Waiting for payment", n0(rows.filter((o) => o.paymentStatus !== "PAID").length)], ["Money received", usd3(rows.filter((o) => o.paymentStatus === "PAID").reduce((t, o) => t + o.totalCents, 0))]] });
+var orderNotes = (rows, intro) => ({ intro, summary: [["Orders", n0(rows.length)], ["Paid", n0(rows.filter((o) => o.paymentStatus === "PAID").length)], ["Waiting for payment", n0(rows.filter((o) => o.paymentStatus !== "PAID").length)], ["Money received", usd4(rows.filter((o) => o.paymentStatus === "PAID").reduce((t, o) => t + o.totalCents, 0))]] });
 var price = (p) => p.salePrice ?? p.price;
 function productsDataset(rows) {
   const csv = [
@@ -2040,6 +2079,102 @@ function stockDataset(rows) {
     summary: [["Toys listed", n0(rows.length)], ["Units in stock", n0(rows.reduce((t, p) => t + p.stock, 0))], ["Stock value", `$${n0(Math.round(rows.reduce((t, p) => t + price(p) * p.stock, 0) * 100) / 100)}`], ["Need restocking", n0(rows.filter((p) => stockStatus(p.stock) !== "OK").length)]],
     pdf: [{ header: "SKU", chars: 12 }, { header: "Name", chars: 40 }, { header: "Category", chars: 12 }, { header: "Stock", chars: 6, right: true }, { header: "Level", chars: 6 }, { header: "Unit", chars: 9, right: true }, { header: "Value", chars: 11, right: true }],
     pdfRow: (p) => [p.sku, p.name, p.category, String(p.stock), stockStatus(p.stock), `$${price(p).toFixed(2)}`, `$${(price(p) * p.stock).toFixed(2)}`]
+  };
+}
+var day = (iso) => iso ? stamp(iso).slice(0, 10) : "";
+var memberStatus = (m) => m.removed ? "Removed" : m.blocked ? "Specials off" : m.tierId ? "Member" : "Not a member yet";
+function membersDataset(rows, tiers) {
+  const level = (m) => m.tierId ? tiers.find((t) => t.id === m.tierId)?.name ?? "" : "";
+  const csv = [
+    { header: "Name", get: (m) => m.name },
+    { header: "Email", get: (m) => m.email },
+    { header: "Phone", get: (m) => m.phone },
+    { header: "Level", get: level },
+    { header: "Status", get: memberStatus },
+    { header: "Orders", get: (m) => m.orders },
+    { header: "Total spend USD", get: (m) => (m.spendCents / 100).toFixed(2) },
+    { header: "Points", get: (m) => m.points },
+    { header: "Points used", get: (m) => m.pointsSpent },
+    { header: "Last order", get: (m) => day(m.lastOrderAt) },
+    { header: "Address", get: (m) => m.address },
+    { header: "Telegram", get: (m) => m.telegram },
+    { header: "Facebook", get: (m) => m.facebook }
+  ];
+  const live2 = rows.filter((m) => !m.removed && m.tierId);
+  return {
+    name: "membership",
+    title: "Membership",
+    csv,
+    rows,
+    intro: "Hello Cloudy Toys team! Here are your members: their level, what they have spent and the points they can still exchange for gifts.",
+    summary: [["Members", n0(live2.length)], ["Total spend", usd4(rows.reduce((t, m) => t + m.spendCents, 0))], ["Points held", n0(rows.reduce((t, m) => t + m.points, 0))], ["Specials switched off", n0(rows.filter((m) => m.blocked && !m.removed).length)]],
+    pdf: [{ header: "Name", chars: 20 }, { header: "Email", chars: 28 }, { header: "Phone", chars: 14 }, { header: "Level", chars: 10 }, { header: "Status", chars: 14 }, { header: "Orders", chars: 7, right: true }, { header: "Spend", chars: 11, right: true }, { header: "Points", chars: 7, right: true }, { header: "Last order", chars: 12 }],
+    pdfRow: (m) => [m.name, m.email, m.phone, level(m) || "-", memberStatus(m), String(m.orders), usd4(m.spendCents), String(m.points), day(m.lastOrderAt)]
+  };
+}
+function promotionRows(promos, codes, productName = () => "the free gift") {
+  const today = shopToday();
+  const out = [];
+  const pre = promos.preorder;
+  out.push({ type: "Pre-order rule", name: "Pre-order global rules", code: "", offer: `${pre.depositPercent}% deposit, dispatch ${pre.dispatchText}, ${pre.capSlots} slots`, start: "", end: "", status: "Always on", used: null });
+  for (const c of promos.campaigns) {
+    const status = !c.active ? "Paused" : !c.startDate || !c.endDate ? "Live now" : today < c.startDate ? "Scheduled" : today > c.endDate ? "Ended" : "Live now";
+    out.push({ type: "Campaign", name: c.name, code: "", offer: `${campaignLabel(c)}: ${campaignDetail(c, productName)}`, start: c.startDate ?? "", end: c.endDate ?? "", status, used: null });
+  }
+  const PHASE = { live: "Live now", upcoming: "Scheduled", ended: "Ended", paused: "Paused" };
+  for (const f of promos.festivals) out.push({ type: "Festival offer", name: f.name, code: f.code ?? "", offer: festivalDetail(f), start: f.startDate, end: f.endDate, status: PHASE[festivalPhase(f)], used: null });
+  for (const d2 of codes) out.push({ type: "Discount code", name: d2.code, code: d2.code, offer: `${d2.percent}% off the cart${d2.perCustomer != null ? `, ${d2.perCustomer} per customer` : ""}${d2.maxUses != null ? `, max ${d2.maxUses} uses` : ""}`, start: "", end: "", status: d2.maxUses != null && d2.used >= d2.maxUses ? "Used up" : "Active", used: d2.used });
+  return out;
+}
+function promotionsDataset(rows) {
+  const csv = [
+    { header: "Type", get: (r) => r.type },
+    { header: "Name", get: (r) => r.name },
+    { header: "Code", get: (r) => r.code },
+    { header: "Offer", get: (r) => r.offer },
+    { header: "Start", get: (r) => r.start },
+    { header: "End", get: (r) => r.end },
+    { header: "Status", get: (r) => r.status },
+    { header: "Used", get: (r) => r.used ?? "" }
+  ];
+  const live2 = (r) => r.status === "Live now" || r.status === "Active" || r.status === "Always on";
+  return {
+    name: "promotions",
+    title: "Promotions",
+    csv,
+    rows,
+    intro: "Hello Cloudy Toys team! Here is every promotion in one list: campaigns, festival offers, discount codes and the pre-order rule.",
+    summary: [["Promotions", n0(rows.length)], ["Live now", n0(rows.filter(live2).length)], ["Scheduled", n0(rows.filter((r) => r.status === "Scheduled").length)], ["Code uses", n0(rows.reduce((t, r) => t + (r.used ?? 0), 0))]],
+    pdf: [{ header: "Type", chars: 12 }, { header: "Name", chars: 20 }, { header: "Code", chars: 10 }, { header: "Offer", chars: 62 }, { header: "Start", chars: 11 }, { header: "End", chars: 11 }, { header: "Status", chars: 11 }, { header: "Used", chars: 6, right: true }],
+    pdfRow: (r) => [r.type, r.name, r.code, r.offer, r.start, r.end, r.status, r.used == null ? "" : String(r.used)]
+  };
+}
+var AREAS = [["orders", "Orders"], ["products", "Products & stock"], ["pages", "Pages"], ["promotions", "Promotions & membership"], ["settings", "Settings"], ["staff", "Admin permissions"]];
+function staffDataset(rows) {
+  const who = (s) => s.name || s.email.split("@")[0];
+  const access = (s) => {
+    const a = AREAS.filter(([p]) => can(s.role, p));
+    return a.length === AREAS.length ? "Everything" : a.map(([, l]) => l).join("; ");
+  };
+  const status = (s) => s.active ? "Active" : "Paused";
+  const csv = [
+    { header: "Name", get: who },
+    { header: "Email", get: (s) => s.email },
+    { header: "Role", get: (s) => ROLE_NAME[s.role] },
+    { header: "Can manage", get: access },
+    { header: "Status", get: status },
+    { header: "Last active", get: (s) => s.lastActiveAt ? stamp(s.lastActiveAt) : "Never" },
+    { header: "Added", get: (s) => s.createdAt ? day(s.createdAt) : "Built-in owner" }
+  ];
+  return {
+    name: "admin-permissions",
+    title: "Admin Permissions",
+    csv,
+    rows,
+    intro: "Hello Cloudy Toys team! Here is everyone with access to the admin area, their role and what each role may manage.",
+    summary: [["Team members", n0(rows.length)], ["Active", n0(rows.filter((s) => s.active).length)], ["Owners", n0(rows.filter((s) => s.role === "owner").length)], ["Admins & editors", n0(rows.filter((s) => s.role !== "owner").length)]],
+    pdf: [{ header: "Name", chars: 16 }, { header: "Email", chars: 26 }, { header: "Role", chars: 8 }, { header: "Can manage", chars: 60 }, { header: "Status", chars: 8 }, { header: "Last active", chars: 15 }],
+    pdfRow: (s) => [who(s), s.email, ROLE_NAME[s.role], access(s), status(s), s.lastActiveAt ? stamp(s.lastActiveAt) : "Never"]
   };
 }
 
@@ -2327,8 +2462,8 @@ function zip(files2) {
   end.writeUInt32LE(pos, 16);
   return Buffer.concat([...out, cd, end]);
 }
-var SUMMED = /* @__PURE__ */ new Set(["Total", "Total USD", "Value", "Stock value USD", "Qty", "Item count", "Stock", "Sold QTY", "Sub Amount", "Invoice Discount", "Discount", "Delivery Fee", "Total Sale"]);
-var kindOf = (h2) => /^(Total|Price|Sale|Unit|Value)$|( USD|Amount|Discount|Fee|Total Sale)$/.test(h2) ? "usd" : /^(Stock|Qty|Item count|Sold QTY)$/.test(h2) ? "int" : "text";
+var SUMMED = /* @__PURE__ */ new Set(["Total", "Total USD", "Value", "Stock value USD", "Qty", "Item count", "Stock", "Sold QTY", "Sub Amount", "Invoice Discount", "Discount", "Delivery Fee", "Total Sale", "Spend", "Orders", "Points", "Used"]);
+var kindOf = (h2) => /^(Total|Price|Sale|Unit|Value|Spend)$|( USD|Amount|Discount|Fee|Total Sale)$/.test(h2) ? "usd" : /^(Stock|Qty|Item count|Sold QTY|Orders|Points|Points used|Used)$/.test(h2) ? "int" : "text";
 var toNum = (v) => {
   if (typeof v === "number") return v;
   const t = String(v ?? "").replace(/[$,\s]/g, "");
@@ -2396,7 +2531,7 @@ function buildXlsx(o) {
     r++;
   });
   const lastData = r - 1;
-  if (o.rows.length) {
+  if (o.rows.length && o.cols.some((c, i) => SUMMED.has(c.header) && kinds[i] !== "text")) {
     const m = /* @__PURE__ */ new Map([[1, str(r, 1, S.totLabel, "Total of the rows shown")]]);
     o.cols.forEach((c, i) => {
       if (!SUMMED.has(c.header) || kinds[i] === "text") return;
@@ -2554,7 +2689,9 @@ function computeTotals(lines, catalog, shippingCents, discountCents = 0) {
     if (!p || !p.active) throw new Error("PRODUCT_UNAVAILABLE");
     if (!Number.isInteger(l.qty) || l.qty < 1 || l.qty > 99) throw new Error("INVALID_QTY");
     if (l.qty > p.stock && !p.backorder) throw new Error("INSUFFICIENT_STOCK");
-    const unit = p.saleCents != null && p.saleCents < p.priceCents ? p.saleCents : p.priceCents;
+    if (optionSoldOut(p.options ?? [], l.option)) throw new Error("INSUFFICIENT_STOCK");
+    const chosen = optionPrice(p.options ?? [], l.option);
+    const unit = chosen ? Math.round(chosen * 100) : p.saleCents != null && p.saleCents < p.priceCents ? p.saleCents : p.priceCents;
     subtotal += unit * l.qty;
     return { productId: p.id, name: p.name, qty: l.qty, unitCents: unit, lineCents: unit * l.qty };
   });
@@ -2704,7 +2841,7 @@ var all = (req, k) => {
   const v = req.body?.[k];
   return v === void 0 ? [] : Array.isArray(v) ? v.map(String) : [String(v)];
 };
-var catalogOf = (products2) => new Map(products2.map((p) => [p.id, { id: p.id, name: p.name, priceCents: Math.round(p.price * 100), saleCents: p.salePrice ? Math.round(p.salePrice * 100) : null, stock: p.stock, active: true }]));
+var catalogOf = (products2) => new Map(products2.map((p) => [p.id, { id: p.id, name: p.name, priceCents: Math.round(p.price * 100), saleCents: p.salePrice ? Math.round(p.salePrice * 100) : null, stock: p.stock, active: true, options: parseOptions(p.variants) }]));
 var memberOf = async (email, tiers) => {
   const none = { spendCents: 0, isMember: false, bonus: 0, tier: null, used: {} };
   if (!email || tiers.length === 0) return none;
@@ -2776,7 +2913,7 @@ api.post("/checkout", requireUser, wrap(async (req, res) => {
     const auto = autoDiscounts(t0.items.map((i) => ({ category: byId.get(i.productId)?.category ?? "", lineCents: i.lineCents, productId: i.productId, qty: i.qty })), promos.campaigns, promos.festivals);
     const mb = memberBenefits(member.tier, { subtotalCents: t0.subtotalCents, leftCents: t0.subtotalCents - autoTotal(auto), preorderCents: preOf(t0.items), fullPriceCents: fullPriceCents(t0.items.flatMap((i) => {
       const p = byId.get(i.productId);
-      return p ? [{ p, lineCents: i.lineCents }] : [];
+      return p ? [{ p: forOption(p, parseOptions(p.variants), lines[t0.items.indexOf(i)]?.option), lineCents: i.lineCents }] : [];
     }), promos.campaigns, promos.festivals) }, member.used);
     auto.push(...mb.discounts);
     const memberPerks = [...mb.perks, ...memFree && !freeShip ? memShip.shipPerks : []];
@@ -2785,7 +2922,7 @@ api.post("/checkout", requireUser, wrap(async (req, res) => {
       if (member.isMember) return res.status(400).json({ error: "Discount codes are for customers without a membership. Members get their level specials instead." });
       const codeBase = Math.min(codeEligibleCents(t0.items.flatMap((i) => {
         const p = byId.get(i.productId);
-        return p ? [{ p, lineCents: i.lineCents }] : [];
+        return p ? [{ p: forOption(p, parseOptions(p.variants), lines[t0.items.indexOf(i)]?.option), lineCents: i.lineCents }] : [];
       }), promos.campaigns, promos.festivals), t0.subtotalCents - discount);
       if (codeBase <= 0) return res.status(400).json({ error: "This code only works on products without a discount. Pre-order products and products that already have a sale or promotion are not included." });
       const ev = await resolveDiscount(codeIn, [{ lineCents: codeBase }], true, acct?.email ?? void 0);
@@ -2876,7 +3013,7 @@ api.post("/checkout", requireUser, wrap(async (req, res) => {
 }));
 api.post("/discount/validate", wrap(async (req, res) => {
   if (tooMany(`v:${clientKey(req)}`)) return res.status(429).json({ error: "Too many tries. Please wait a minute." });
-  const b = z2.object({ code: z2.string().max(40), lines: z2.array(z2.object({ productId: z2.string(), qty: z2.number().int().min(1).max(99) })).min(1).max(50), useMember: z2.boolean().optional() }).safeParse(req.body);
+  const b = z2.object({ code: z2.string().max(40), lines: z2.array(z2.object({ productId: z2.string(), qty: z2.number().int().min(1).max(99), option: z2.string().max(OPTION_LIMITS.selected).optional() })).min(1).max(50), useMember: z2.boolean().optional() }).safeParse(req.body);
   if (!b.success) return res.status(400).json({ error: "Bad request" });
   const code = normalizeCode(b.data.code);
   if (!CODE_RE.test(code)) return res.status(400).json({ error: "That discount code is not valid." });
@@ -2889,7 +3026,7 @@ api.post("/discount/validate", wrap(async (req, res) => {
     if (mem.isMember) return res.status(400).json({ error: "Discount codes are for customers without a membership. Members get their level specials instead." });
     const codeBase = Math.min(codeEligibleCents(t.items.flatMap((i) => {
       const p = byId.get(i.productId);
-      return p ? [{ p, lineCents: i.lineCents }] : [];
+      return p ? [{ p: forOption(p, parseOptions(p.variants), b.data.lines[t.items.indexOf(i)]?.option), lineCents: i.lineCents }] : [];
     }), promos.campaigns, promos.festivals), t.subtotalCents - autoTotal(auto));
     if (codeBase <= 0) return res.status(400).json({ error: "This code only works on products without a discount. Pre-order products and products that already have a sale or promotion are not included." });
     const ev = await resolveDiscount(code, [{ lineCents: codeBase }], false, who?.email ?? void 0);
@@ -3270,6 +3407,9 @@ admin.get("/export", wrap(async (req, res) => {
   const u = req.query;
   const type = u.type ?? "orders", format = u.format === "pdf" ? "pdf" : u.format === "xlsx" ? "xlsx" : u.format === "sheet" ? "sheet" : "csv";
   if ((type === "orders" || type === "transactions" || type === "delivery") && !can(roleOf(req), "orders")) return res.status(403).send("Your role cannot export orders");
+  if (type === "membership" && !can(roleOf(req), "promotions")) return res.status(403).send("Your role cannot export membership");
+  if (type === "promotions" && !can(roleOf(req), "promotions")) return res.status(403).send("Your role cannot export promotions");
+  if (type === "admin-permissions" && !can(roleOf(req), "staff")) return res.status(403).send("Only an owner can export admin permissions");
   const f = { status: u.status, from: u.from, to: u.to, q: u.q };
   let ds;
   if (type === "orders") ds = ordersDataset(sortOrders(filterOrders(await listAdminOrders(), f), u.sort ?? "new"));
@@ -3277,6 +3417,12 @@ admin.get("/export", wrap(async (req, res) => {
   else if (type === "delivery") ds = deliveryDataset(sortOrders(filterOrders(await listAdminOrders(), f), u.sort ?? "new"));
   else if (type === "products") ds = productsDataset(await listAllProducts());
   else if (type === "stock") ds = stockDataset([...await listAllProducts()].sort((a, b) => a.stock - b.stock));
+  else if (type === "membership") ds = membersDataset(await membersList(), (await getPromotions()).membership);
+  else if (type === "promotions") {
+    const [promos, codes, prods] = await Promise.all([getPromotions(), listStoreDiscounts(), listAllProducts()]);
+    const names = new Map(prods.map((p) => [p.id, p.name]));
+    ds = promotionsDataset(promotionRows(promos, codes, (id) => names.get(id) ?? "the free gift"));
+  } else if (type === "admin-permissions") ds = staffDataset((await listStaff()).staff);
   else return res.status(400).send("Unknown export type");
   const date = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
   if (format === "sheet") return res.set({ "Cache-Control": "no-store" }).json(buildSheetHtml({ title: ds.title, cols: ds.pdf, rows: ds.rows.map(ds.pdfRow), logoUrl: /^https:\/\/[\w.-]+(:\d+)?$/.test(u.origin ?? "") && !/^https:\/\/(localhost|127\.)/.test(u.origin ?? "") ? `${u.origin}${INVOICE_LOGO}` : void 0, meta: makeMeta(await getSettings(), date, { intro: ds.intro, summary: ds.summary }) }));
@@ -3578,7 +3724,7 @@ admin.post("/gifts/redemption", wrap(async (req, res) => {
   const ok = await setRedemption(String(req.body?.id ?? ""), st);
   res.json(ok ? { ok: true } : { error: "This redemption was already handled" });
 }));
-admin.get("/members", wrap(async (_req, res) => {
+var membersList = async () => {
   const [orders, promos, ov, profiles] = await Promise.all([listAllOrders(), getPromotions(), getOverrides(), profilesByEmail()]);
   const by = /* @__PURE__ */ new Map();
   for (const o of orders) {
@@ -3604,8 +3750,9 @@ admin.get("/members", wrap(async (_req, res) => {
   });
   withPoints.sort((a, b) => b.spendCents - a.spendCents);
   withPoints.length = Math.min(withPoints.length, 2e3);
-  res.json({ members: withPoints });
-}));
+  return withPoints;
+};
+admin.get("/members", wrap(async (_req, res) => res.json({ members: await membersList() })));
 admin.post("/members/set", wrap(async (req, res) => {
   const email = String(req.body?.email ?? "").trim().toLowerCase();
   const tierId = String(req.body?.tierId ?? "");
@@ -3898,7 +4045,7 @@ admin.post("/settings/banners/delete", wrap(async (req, res) => {
   await deleteProductImages([url]);
   res.json({ ok: true });
 }));
-var OFFER_SLOTS = { hero: { key: "offerHeroImage", prefix: "offer-hero", w: 2400, h: 1200 }, mascot: { key: "offerMascotImage", prefix: "offer-mascot", w: 900, h: 900 }, footer: { key: "offerFooterImage", prefix: "offer-footer", w: 2400, h: 600 }, detail: { key: "offerDetailImage", prefix: "offer-detail", w: 2400, h: 1e3 }, full: { key: "offerFullImage", prefix: "offer-full", w: 2400, h: 1e3 }, products: { key: "productsBannerImage", prefix: "offer-products", w: 2400, h: 900 }, membership: { key: "membershipBannerImage", prefix: "banner-membership", w: 2400, h: 900 }, newarrival: { key: "newArrivalBannerImage", prefix: "banner-newarrival", w: 2400, h: 900 }, preorder: { key: "preorderBannerImage", prefix: "banner-preorder", w: 2400, h: 900 } };
+var OFFER_SLOTS = { hero: { key: "offerHeroImage", prefix: "offer-hero", w: 2400, h: 1200 }, mascot: { key: "offerMascotImage", prefix: "offer-mascot", w: 900, h: 900 }, footer: { key: "offerFooterImage", prefix: "offer-footer", w: 2400, h: 600 }, detail: { key: "offerDetailImage", prefix: "offer-detail", w: 2400, h: 1e3 }, full: { key: "offerFullImage", prefix: "offer-full", w: 2400, h: 1e3 }, products: { key: "productsBannerImage", prefix: "offer-products", w: 2400, h: 900 }, membership: { key: "membershipBannerImage", prefix: "banner-membership", w: 2400, h: 900 }, giftbg: { key: "giftBackgroundImage", prefix: "banner-giftbg", w: 2400, h: 1600 }, newarrival: { key: "newArrivalBannerImage", prefix: "banner-newarrival", w: 2400, h: 900 }, preorder: { key: "preorderBannerImage", prefix: "banner-preorder", w: 2400, h: 900 } };
 admin.post("/settings/offer-page", upload.any(), wrap(async (req, res) => {
   const slot = fld(req, "slot");
   if (slot === "text") {
@@ -3923,6 +4070,16 @@ admin.post("/settings/offer-page", upload.any(), wrap(async (req, res) => {
     const cur = (await getSettings()).imageSizes ?? {};
     try {
       await saveSettings({ imageSizes: { ...cur, [id]: Math.min(250, Math.max(50, n)) } });
+    } catch {
+      return res.json({ error: "Could not save. Please try again." });
+    }
+    return res.json({ ok: true });
+  }
+  if (slot === "giftcolor") {
+    const c = fld(req, "value").trim();
+    if (c && !/^#[0-9a-fA-F]{6}$/.test(c)) return res.json({ error: "Choose a colour" });
+    try {
+      await saveSettings({ giftBackgroundColor: c.toLowerCase() });
     } catch {
       return res.json({ error: "Could not save. Please try again." });
     }

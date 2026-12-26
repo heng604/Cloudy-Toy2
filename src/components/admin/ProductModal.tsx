@@ -10,7 +10,7 @@ import SafeImg from "../SafeImg";
 import Icon from "./Icons";
 import Modal from "./Modal";
 import OptionsEditor from "./OptionsEditor";
-export const LABEL_STYLE: Record<string, string> = { new_arrival: "bg-[#DD0000] text-white", restock: "bg-[#40F146] text-white", limited_edition: "bg-[#C1ADE4] text-white", preorder: "bg-[#FFE597] text-white", best_seller: "bg-[#99C3E4] text-white" };
+export const LABEL_STYLE: Record<string, string> = { in_stock: "bg-[#2F8F5B] text-white", new_arrival: "bg-[#DD0000] text-white", restock: "bg-[#40F146] text-white", limited_edition: "bg-[#C1ADE4] text-white", preorder: "bg-[#FFE597] text-white", best_seller: "bg-[#99C3E4] text-white" };
 export const MAX_IMAGES = 10; // photos per product (the server enforces the same limit)
 const field = "w-full rounded-xl border border-sky-border bg-[#F3F9FE] px-3.5 py-2.5 outline-none";
 const lab = "block text-sm font-bold";

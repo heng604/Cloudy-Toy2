@@ -32,6 +32,9 @@ export default function OptionsEditor({ initial, images = [] }: { initial?: stri
           <button type="button" onClick={() => setOpen(isOpen ? "" : k)} aria-expanded={isOpen} aria-label={`${t("Photo for this choice")}: ${v}`} title={t("Photo for this choice")} className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg border-2 ${src ? "border-sky-hover" : "border-dashed border-sky-border text-mute hover:bg-sky-pale"}`}>{src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <Icon name="plus" size={16} />}</button>
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">{v}</span>
           <button type="button" onClick={() => set(i, { values: g.values.filter((x) => x !== v) })} aria-label={`Remove ${v}`} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-mute hover:bg-red-50 hover:text-red-600">×</button></div>
+        <div className="mt-1.5 flex items-center gap-3 text-xs font-bold">
+          <label className="flex min-w-0 flex-1 items-center gap-1.5">{t("Price ($)")}<input type="number" step="0.01" min="0" value={g.prices?.[v] ?? ""} placeholder={t("same as product")} onChange={(e) => set(i, { prices: { ...g.prices, [v]: e.target.value as unknown as number } })} className={`${field} min-w-0 py-1`} /></label>
+          <label className="flex items-center gap-1.5 text-red-700"><input type="checkbox" checked={!!g.soldOut?.includes(v)} onChange={(e) => set(i, { soldOut: e.target.checked ? [...(g.soldOut ?? []), v] : (g.soldOut ?? []).filter((x) => x !== v) })} className="h-4 w-4" />{t("Out of stock")}</label></div>
         {isOpen && <div className="mt-2 rounded-lg bg-[#F3F9FE] p-2">
           {images.length === 0 ? <p className="text-xs text-mute">{t("Add and save the product photos first, then link a photo to each choice.")}</p>
             : <><p className="mb-1.5 text-xs font-bold">{t("Click the photo that shows this choice")}</p>

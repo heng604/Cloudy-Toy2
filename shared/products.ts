@@ -1,14 +1,14 @@
 export type Product = { id: string; slug: string; name: string; nameKm?: string; brand?: string; uom?: string; variants?: string; labels?: ProductLabel[]; sku: string; price: number; salePrice?: number; stock: number; category: string; description: string; images: { src: string; alt: string }[]; active?: boolean; createdAt?: string; outOfStockAt?: string; preorderStart?: string; preorderEnd?: string };
 /** Labels the admin can tick on a product. "preorder" turns the product into a pre-order item (see shared/promotions.ts). */
-export const LABELS = [{ id: "new_arrival", en: "New Arrival", km: "មកថ្មី" }, { id: "restock", en: "Restock", km: "ចូលស្តុកឡើងវិញ" }, { id: "limited_edition", en: "Limited Edition", km: "ចំនួនកំណត់" }, { id: "preorder", en: "Pre-Order Item", km: "កម្មង់មុន" }, { id: "best_seller", en: "Best Seller", km: "លក់ដាច់បំផុត" }] as const;
+export const LABELS = [{ id: "in_stock", en: "In Stock", km: "មានស្តុក" }, { id: "new_arrival", en: "New Arrival", km: "មកថ្មី" }, { id: "restock", en: "Restock", km: "ចូលស្តុកឡើងវិញ" }, { id: "limited_edition", en: "Limited Edition", km: "ចំនួនកំណត់" }, { id: "preorder", en: "Pre-Order Item", km: "កម្មង់មុន" }, { id: "best_seller", en: "Best Seller", km: "លក់ដាច់បំផុត" }] as const;
 export type ProductLabel = (typeof LABELS)[number]["id"];
 /** Look of each label on the shop (card + product page). Out of stock has its own grey badge. */
-export const LABEL_CLASS: Record<ProductLabel, string> = { new_arrival: "bg-[#DD0000] text-white", restock: "bg-[#40F146] text-white", limited_edition: "bg-[#C1ADE4] text-white", preorder: "bg-[#FFE597] text-white", best_seller: "bg-[#99C3E4] text-white" };
+export const LABEL_CLASS: Record<ProductLabel, string> = { in_stock: "bg-[#2F8F5B] text-white", new_arrival: "bg-[#DD0000] text-white", restock: "bg-[#40F146] text-white", limited_edition: "bg-[#C1ADE4] text-white", preorder: "bg-[#FFE597] text-white", best_seller: "bg-[#99C3E4] text-white" };
 /** Short text on the card: "New", "Restock", "Limited Edition", "Pre-Order". */
-export const LABEL_SHORT: Record<ProductLabel, { en: string; km: string }> = { new_arrival: { en: "New", km: "មកថ្មី" }, restock: { en: "Restock", km: "ចូលស្តុកឡើងវិញ" }, limited_edition: { en: "Limited Edition", km: "ចំនួនកំណត់" }, preorder: { en: "Pre-Order", km: "កម្មង់មុន" }, best_seller: { en: "Best Seller", km: "លក់ដាច់បំផុត" } };
+export const LABEL_SHORT: Record<ProductLabel, { en: string; km: string }> = { in_stock: { en: "In Stock", km: "មានស្តុក" }, new_arrival: { en: "New", km: "មកថ្មី" }, restock: { en: "Restock", km: "ចូលស្តុកឡើងវិញ" }, limited_edition: { en: "Limited Edition", km: "ចំនួនកំណត់" }, preorder: { en: "Pre-Order", km: "កម្មង់មុន" }, best_seller: { en: "Best Seller", km: "លក់ដាច់បំផុត" } };
 export const LABEL_IDS: string[] = LABELS.map((l) => l.id);
 /** A product shows ONE label badge only. If it somehow has several, the first of this list wins (so Best Seller beats Restock); New Arrival only shows when nothing else is chosen. */
-const BADGE_ORDER: ProductLabel[] = ["preorder", "best_seller", "limited_edition", "restock", "new_arrival"];
+const BADGE_ORDER: ProductLabel[] = ["preorder", "best_seller", "limited_edition", "restock", "in_stock", "new_arrival"];
 export const badgeLabels = (p: { labels?: readonly string[] }): (typeof LABELS)[number][] => { const id = BADGE_ORDER.find((x) => p.labels?.includes(x)); return LABELS.filter((l) => l.id === id); };
 export const isPreorder = (p: { labels?: readonly string[] }) => !!p.labels?.includes("preorder");
 /** Each pre-order product has its OWN window: it opens on preorderStart and its deadline is preorderEnd (both YYYY-MM-DD, deadline day included). Both empty = no dates, always open. */
@@ -59,7 +59,7 @@ export const toProduct = (r: ProductRow): Product => ({ id: r.id, slug: r.slug, 
  * They are saved in the existing products.variants text column, as JSON, so no database change is needed.
  * Old products that still have plain text such as "Character: Xavier, Zayne" or "Size: 11cm, Color: Pink" are read too. */
 /** `images` (optional) links a choice to one of the product's photos: { "Xavier": "<image src>" }. The shop shows that photo when the customer clicks the choice. */
-export type OptionGroup = { name: string; values: string[]; images?: Record<string, string> };
+export type OptionGroup = { name: string; values: string[]; images?: Record<string, string>; prices?: Record<string, number>; soldOut?: string[] };
 export const OPTION_LIMITS = { groups: 6, values: 30, name: 30, value: 40, stored: 40000, selected: 300, src: 500 } as const;
 /** What sits between two chosen options on an order line: "Character: Xavier · Size: 11cm". */
 export const OPTION_SEP = " · ";
@@ -72,9 +72,13 @@ export function cleanOptionGroups(input: unknown): OptionGroup[] {
     const values = [...new Set(raw.map((v) => cleanTxt(v, OPTION_LIMITS.value)).filter(Boolean))].slice(0, OPTION_LIMITS.values);
     const im = (g as OptionGroup)?.images; const images: Record<string, string> = {};
     if (im && typeof im === "object") for (const v of values) { const src = typeof im[v] === "string" ? im[v].trim() : ""; if (src && src.length <= OPTION_LIMITS.src) images[v] = src; }
+    const pr = (g as OptionGroup)?.prices; const prices: Record<string, number> = {};
+    if (pr && typeof pr === "object") for (const v of values) { const n = Number(pr[v]); if (n > 0 && n <= 100000) prices[v] = Math.round(n * 100) / 100; }
+    const so = (g as OptionGroup)?.soldOut; const soldOut = Array.isArray(so) ? values.filter((v) => so.includes(v)) : [];
+    const extra = { ...(Object.keys(prices).length ? { prices } : {}), ...(soldOut.length ? { soldOut } : {}) };
     if (name && values.length) { const same = out.find((o) => o.name.toLowerCase() === name.toLowerCase());
-      if (same) { same.values = [...new Set([...same.values, ...values])].slice(0, OPTION_LIMITS.values); same.images = { ...same.images, ...images }; if (!Object.keys(same.images).length) delete same.images; }
-      else out.push({ name, values, ...(Object.keys(images).length ? { images } : {}) }); }
+      if (same) { same.values = [...new Set([...same.values, ...values])].slice(0, OPTION_LIMITS.values); same.images = { ...same.images, ...images }; if (!Object.keys(same.images).length) delete same.images; if (extra.prices) same.prices = { ...same.prices, ...extra.prices }; if (extra.soldOut) same.soldOut = [...new Set([...(same.soldOut ?? []), ...extra.soldOut])]; }
+      else out.push({ name, values, ...(Object.keys(images).length ? { images } : {}), ...extra }); }
   }
   return out.slice(0, OPTION_LIMITS.groups);
 }
@@ -111,4 +115,26 @@ export function optionImageOf(groups: OptionGroup[], opt?: string | null): strin
   const wrapped = OPTION_SEP + String(opt ?? "") + OPTION_SEP;
   for (const g of groups) for (const v of g.values) { const src = g.images?.[v]; if (src && wrapped.includes(`${OPTION_SEP}${g.name}: ${v}${OPTION_SEP}`)) return src; }
   return undefined;
+}
+
+/* ---------------- Price and sold-out per choice ---------------- */
+const picked = (opt: string | null | undefined, g: string, v: string) => `${OPTION_SEP}${opt ?? ""}${OPTION_SEP}`.includes(`${OPTION_SEP}${g}: ${v}${OPTION_SEP}`);
+/** The price of the picked choice; with several priced groups the first one (admin order) wins. */
+export function optionPrice(groups: OptionGroup[], opt?: string | null): number | undefined {
+  for (const g of groups) for (const v of g.values) if (g.prices?.[v] && picked(opt, g.name, v)) return g.prices[v];
+  return undefined;
+}
+export const optionSoldOut = (groups: OptionGroup[], opt?: string | null) => groups.some((g) => g.soldOut?.some((v) => picked(opt, g.name, v)));
+/** A group with every choice sold out means nothing can be bought. */
+export const allSoldOut = (groups: OptionGroup[]) => groups.some((g) => g.values.every((v) => g.soldOut?.includes(v)));
+/** The product as sold with this option: the choice's price replaces price and sale price; a sold-out choice has no stock. */
+export function forOption<T extends { price: number; salePrice?: number; stock?: number }>(p: T, groups: OptionGroup[], opt?: string | null): T {
+  const price = optionPrice(groups, opt);
+  return { ...p, ...(price ? { price, salePrice: undefined } : {}), ...(optionSoldOut(groups, opt) ? { stock: 0 } : {}) };
+}
+/** Every price a customer can pay before promotions, lowest first. Used to show "$8 – $22". */
+export function optionPriceList(p: { price: number; salePrice?: number; variants?: string }): number[] {
+  const priced = parseOptions(p.variants).find((g) => g.prices); if (!priced) return [];
+  const open = priced.values.filter((v) => !priced.soldOut?.includes(v));
+  return [...new Set((open.length ? open : priced.values).map((v) => priced.prices![v] ?? p.salePrice ?? p.price))].sort((a, b) => a - b);
 }

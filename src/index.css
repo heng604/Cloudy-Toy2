@@ -71,3 +71,10 @@ button,input,select,textarea{font-family:inherit;color:inherit}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @page{size:A4;margin:8mm}
 }
+
+/* Product description: light, clean text in slate (Latin = Nunito, Khmer = Nokora) */
+.product-desc,html.lang-km .product-desc{font-family:"Nunito","Nokora","Noto Sans Khmer",system-ui,sans-serif;font-weight:400;font-size:.95rem;line-height:1.8;color:#475569}
+/* Product title bold, price light */
+.product-title,.product-price,html.lang-km .product-title,html.lang-km .product-price{font-family:"Nunito","Nokora","Noto Sans Khmer",system-ui,sans-serif}
+.product-title,html.lang-km .product-title{font-weight:900}
+.product-price,.product-price *,html.lang-km .product-price{font-weight:400}

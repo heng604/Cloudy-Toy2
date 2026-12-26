@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useCart } from "@/components/CartProvider";
-import { FALLBACK_IMG, isValidOption, optionImageOf, money, preorderPhase, windowText, dayShort } from "@shared/products";
+import { FALLBACK_IMG, isValidOption, optionImageOf, forOption, money, preorderPhase, windowText, dayShort } from "@shared/products";
 import type { CartProduct } from "@shared/cartTypes";
 import type { Line as CartLine } from "@/components/CartProvider";
 import { useI18n } from "@/lib/i18n";
@@ -26,7 +26,7 @@ function CloudArt() {
 
 export default function CartView({ products, telegram = "" }: { products: CartProduct[]; telegram?: string }) {
   const { lines, setQty, clear, ready } = useCart(); const { t } = useI18n(); const { user } = useAuth(); const { promotions } = usePromotions();
-  const items = lines.map((l) => ({ l, p: products.find((p) => p.id === l.id) })).filter((x): x is { l: CartLine; p: CartProduct } => !!x.p);
+  const items = lines.map((l) => ({ l, p: products.find((p) => p.id === l.id) })).filter((x): x is { l: CartLine; p: CartProduct } => !!x.p).map(({ l, p }) => ({ l, p: forOption(p, p.options ?? [], l.opt) }));
   const totalQty = (id: string) => items.reduce((n, x) => n + (x.p.id === id ? x.l.qty : 0), 0); // the same toy in two options shares ONE stock
   const optBad = (x: { l: CartLine; p: CartProduct }) => !isValidOption(x.p.options ?? [], x.l.opt); // option missing, or the admin changed the choices since it was added
   const unit = (p: CartProduct) => p.salePrice ?? p.price;
@@ -90,7 +90,6 @@ export default function CartView({ products, telegram = "" }: { products: CartPr
                   {over && <p role="alert" className="text-sm font-semibold text-red-600">{t("Only {n} left, so please lower the quantity a little.", { n: stock })}</p>}
                   {p.preorder && windowText(p) && (preorderPhase(p) === "open" ? <p className="text-sm font-semibold text-[#A97A0B]">🕒 {t("Pre-order")}: {windowText(p)}</p>
                     : <p role="alert" className="text-sm font-semibold text-red-600">{preorderPhase(p) === "upcoming" ? t("Pre-order opens on {d}. Please remove it for now.", { d: dayShort(p.preorderStart!) }) : t("Pre-order closed on {d}. Please remove it.", { d: dayShort(p.preorderEnd!) })}</p>)}
-                  {!out && !over && stock <= 5 && <p className="text-sm font-semibold text-amber-600">{t("Only {n} left", { n: stock })}</p>}
 
                   <div className="flex items-center justify-between">
                     <div className="inline-flex items-center rounded-full border border-sky-border bg-[#E6EEFF] p-1">
