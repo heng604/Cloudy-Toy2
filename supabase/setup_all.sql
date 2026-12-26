@@ -255,3 +255,6 @@ create policy "admin read gifts" on public.gifts for select using (public.is_adm
 drop policy if exists "admin read gift redemptions" on public.gift_redemptions;
 create policy "admin read gift redemptions" on public.gift_redemptions for select using (public.is_admin());
 notify pgrst, 'reload schema';
+
+-- Country of origin on the Add / Edit Product window. Safe to run more than once.
+alter table public.products add column if not exists country_of_origin text;

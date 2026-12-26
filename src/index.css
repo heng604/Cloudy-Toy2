@@ -100,3 +100,16 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .admin-form form>div:last-child button{font-weight:500}
 .admin-form form>div:last-child button[type=button]{background:#FFFFFF;border-color:#CBD5E1;color:#475569}
 .admin-form form>div:last-child button:not([type=button]){background:linear-gradient(180deg,#38A5E8,#0F7AE5);color:#FFFFFF;font-weight:600;box-shadow:0 6px 16px rgba(15,122,229,.35)}
+/* Admin design system: page, type sizes and primary action */
+.admin-theme{background:#F1F5F9}
+.admin-form,html.lang-km .admin-form{font-family:"Inter","Noto Sans Khmer","Kantumruy Pro",system-ui,sans-serif}
+.admin-form h2{font-size:1.2rem;font-weight:600}
+.admin-form h3,.admin-form label{font-size:13px}
+.admin-form input:not([type=checkbox]):not([type=file]),.admin-form select,.admin-form textarea{font-size:14px;line-height:1.6}
+@media (max-width:639px){.admin-form input:not([type=checkbox]):not([type=file]),.admin-form select,.admin-form textarea{font-size:16px}}
+.admin-form input[type=number]{font-variant-numeric:tabular-nums}
+.admin-form input:focus,.admin-form select:focus,.admin-form textarea:focus{border-color:#0F7AE5;box-shadow:0 0 0 3px rgba(15,122,229,.2)}
+.admin-form .text-mute{color:#64748B}
+.admin-form form>div:last-child button:not([type=button]){background:#0F7AE5}
+.admin-form form>div:last-child button:not([type=button]):hover:not(:disabled){background:#0B63BD}
+.admin-form [role=alert]{background:#FEF2F2;color:#DC2626}

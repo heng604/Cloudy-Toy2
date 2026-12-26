@@ -38,11 +38,18 @@ export async function getProductById(id: string) { if (!isUuid(id)) return null;
 
 export async function upsertProduct(p: Omit<Product, "id" | "slug"> & { id?: string }) {
   const fields = { name: p.name, name_km: p.nameKm || null, brand: p.brand || null, uom: p.uom || null, variants: p.variants || null, labels: p.labels ?? [], sku: p.sku, category: p.category, description: p.description, price: p.price, stock: p.stock, images: p.images, preorder_start: p.preorderStart || null, preorder_end: p.preorderEnd || null, active: p.active !== false, updated_at: new Date().toISOString() };
-  if (p.id) { must(await db().from("products").update(fields).eq("id", p.id).select("id").single()); invalidate("products:"); return p.id; }
+  // country_of_origin needs migration 0020: without the column, a product with no country still saves; a typed country is never silently lost
+  const write = async <T,>(run: (row: Record<string, unknown>) => PromiseLike<T & { error: { message: string } | null }>, row: Record<string, unknown>) => {
+    const r = await run({ ...row, country_of_origin: p.country || null });
+    if (!r.error?.message.includes("country_of_origin")) return r;
+    if (p.country) throw new Error("NO_COUNTRY_COLUMN");
+    return run(row);
+  };
+  if (p.id) { must(await write((row) => db().from("products").update(row).eq("id", p.id!).select("id").single(), fields)); invalidate("products:"); return p.id; }
   const base = slugify(p.name);
   const taken = new Set((must(await db().from("products").select("slug").like("slug", `${base}%`)) as { slug: string }[]).map((x) => x.slug));
   let slug = base, n = 2; while (taken.has(slug)) slug = `${base}-${n++}`;
-  const id = (must(await db().from("products").insert({ ...fields, slug }).select("id").single()) as { id: string }).id; invalidate("products:"); return id;
+  const id = (must(await write((row) => db().from("products").insert(row).select("id").single(), { ...fields, slug })) as { id: string }).id; invalidate("products:"); return id;
 }
 /** Move every product from one category to another (rename or merge). */
 export async function renameCategory(from: string, to: string) { if (from !== to) { must(await db().from("products").update({ category: to, updated_at: new Date().toISOString() }).eq("category", from).select("id")); invalidate("products:"); } }

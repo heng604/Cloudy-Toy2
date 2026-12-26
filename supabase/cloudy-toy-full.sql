@@ -263,3 +263,6 @@ notify pgrst, 'reload schema';
 update public.products
 set images = regexp_replace(images::text, 'https://[^"/]+\.r2\.dev/', '/api/img/', 'g')::jsonb
 where images::text like '%.r2.dev/%';
+
+-- Country of origin on the Add / Edit Product window. Safe to run more than once.
+alter table public.products add column if not exists country_of_origin text;

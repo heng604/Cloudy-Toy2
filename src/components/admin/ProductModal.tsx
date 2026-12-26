@@ -31,7 +31,7 @@ export default function ProductModal({ p, categories, onClose, onSaved, onManage
       setError(j.error ?? "Could not save. Please try again.");
     } catch { setError("Oops, we couldn't connect. Please try again in a moment."); } finally { setBusy(false); }
   }
-  return (<Modal wide className="admin-form" icon="products" title={p ? t("Edit Product Details") : t("Add Product")} onClose={onClose}>{(close) => (
+  return (<Modal wide className="admin-form" icon="products" title={t("Add / Edit Product Details")} onClose={onClose}>{(close) => (
     <form onSubmit={(e) => submit(e, close)} className="p-5 sm:p-7">
       {p && <input type="hidden" name="id" value={p.id} />}
       <input type="hidden" name="festivalsSent" value="1" />
@@ -41,22 +41,23 @@ export default function ProductModal({ p, categories, onClose, onSaved, onManage
         <div className="space-y-4">
           <div className="grid items-end gap-4 sm:grid-cols-[1fr_auto]"><label className={lab}>{t("Product Code")} *<input name="sku" required minLength={2} maxLength={40} pattern="[A-Za-z0-9_#*\-]+" title="Letters, numbers and # * _ - only (no spaces)" autoCapitalize="characters" autoComplete="off" defaultValue={p?.sku} placeholder="CT-BNY-01" className={`${field} mt-1 font-mono`} /></label>
             <label className="flex items-center gap-2 pb-3 text-sm font-bold"><input type="checkbox" name="active" defaultChecked={p ? p.active !== false : true} className="h-4 w-4" />{t("Active Status")}</label></div>
-          <div className="grid gap-4 sm:grid-cols-2"><label className={lab}>{t("Name (English)")} *<input name="name" required minLength={2} maxLength={120} defaultValue={p?.name} className={`${field} mt-1`} /></label>
-            <label className={lab}>{t("Name (Khmer)")}<input name="nameKm" maxLength={120} lang="km" defaultValue={p?.nameKm} className={`${field} mt-1`} /></label></div>
-          <label className={lab}>{t("Product Description")}<textarea name="description" rows={3} maxLength={2000} defaultValue={p?.description} placeholder="Soft hypoallergenic plushie crafted with love..." className={`${field} mt-1`} /></label>
+          <div className="grid gap-4 sm:grid-cols-2"><label className={lab}>{t("Description (EN)")} *<input name="name" required minLength={2} maxLength={120} defaultValue={p?.name} className={`${field} mt-1`} /></label>
+            <label className={lab}>{t("Second Language (KH)")}<input name="nameKm" maxLength={120} lang="km" defaultValue={p?.nameKm} className={`${field} mt-1`} /></label></div>
+          <label className={lab}>{t("Long Description")}<textarea name="description" rows={5} maxLength={2000} defaultValue={p?.description} placeholder="Soft hypoallergenic plushie crafted with love..." className={`${field} mt-1`} /></label>
           <div className="grid gap-4 sm:grid-cols-3"><label className={lab}>{t("Price ($)")} *<input name="price" type="number" step="0.01" min="0" required defaultValue={p?.price} className={`${field} mt-1`} /></label>
-            <label className={lab}>{pre ? t("Pre-order slots") : t("Stock Qty")} *<input name="stock" type="number" step="1" min="0" required defaultValue={p?.stock ?? 0} className={`${field} mt-1`} /></label>
-            <label className={lab}>{t("UOM")}<input name="uom" maxLength={20} defaultValue={p?.uom} placeholder="Pcs" className={`${field} mt-1`} /></label></div>
+            <label className={lab}>{pre ? t("Pre-order slots") : t("Stock Quantity")} *<input name="stock" type="number" step="1" min="0" required defaultValue={p?.stock ?? 0} className={`${field} mt-1`} /></label>
+            <label className={lab}>{t("Unit of Measure (UOM)")}<input name="uom" maxLength={20} defaultValue={p ? p.uom : "Pcs"} placeholder="Pcs" className={`${field} mt-1`} /></label></div>
           {pre && <p className="rounded-xl bg-[#FFF6D8] p-3 text-xs text-ink">{t("Pre-order item: customers pay a {n}% deposit now and the rest at dispatch ({d}). Stock is the number of pre-order slots (max {c}).", { n: promotions.preorder.depositPercent, d: promotions.preorder.dispatchText, c: promotions.preorder.capSlots })}</p>}
           {pre && <div className={box}><h3 className="text-sm font-extrabold">{t("Pre-order dates for this item")}</h3>
             <div className="grid gap-3 sm:grid-cols-2"><label className={lab}>{t("Pre-Order Start Date")}<input name="preorderStart" type="date" required defaultValue={p?.preorderStart} className={`${field} mt-1`} /></label>
               <label className={lab}>{t("Pre-Order Deadline")}<input name="preorderEnd" type="date" required defaultValue={p?.preorderEnd} className={`${field} mt-1`} /></label></div>
             <p className="text-xs text-mute">{t("Each pre-order item has its own dates. Customers can order it from the start date until the end of the deadline day. They are shown in the shop and in the customer's emails.")}</p></div>}
-          <div className="grid gap-4 sm:grid-cols-2"><label className={lab}>{t("Category")} *
+          <div className="grid gap-4 sm:grid-cols-3"><label className={lab}>{t("Category")} *
             {cats.length ? <select name="category" required defaultValue={p?.category ?? ""} className={`${field} mt-1`}><option value="" disabled>{t("Choose a category")}</option>{cats.map((c) => <option key={c} value={c}>{c}</option>)}</select>
               : <input name="category" required maxLength={40} placeholder="Plush Toys" className={`${field} mt-1`} />}
             <button type="button" onClick={onManageCategories} className="mt-1 text-xs font-semibold text-sky-hover hover:underline">{t("Manage Categories")}</button></label>
-            <label className={lab}>{t("Brand")}<input name="brand" maxLength={60} defaultValue={p?.brand} placeholder="Cloudy Custom" className={`${field} mt-1`} /></label></div>
+            <label className={lab}>{t("Brand")}<input name="brand" maxLength={60} defaultValue={p?.brand} placeholder="Cloudy Custom" className={`${field} mt-1`} /></label>
+            <label className={lab}>{t("Country of Origin")}<input name="country" maxLength={60} defaultValue={p?.country} placeholder="China" className={`${field} mt-1`} /></label></div>
         </div>
         <div className="space-y-4">
           <section className={box}><div className="flex items-center justify-between"><h3 className="text-sm font-extrabold">{t("Product Images")}</h3><span className="text-xs text-mute">{t("Max 5 MB each (.jpg, .png, .webp)")} · {kept.length}/{MAX_IMAGES}</span></div>

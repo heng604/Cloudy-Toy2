@@ -497,7 +497,7 @@ const Schema = z.object({
   name: z.string().trim().min(2, "Name needs at least 2 characters").max(120),
   sku: z.string().trim().min(2, "SKU needs at least 2 characters").max(40).regex(/^[A-Za-z0-9_#*-]+$/, "SKU: letters, numbers and the symbols # * _ - only (no spaces)"),
   category: z.string().trim().min(1, "Category is required").max(40),
-  nameKm: z.string().trim().max(120), brand: z.string().trim().max(60), uom: z.string().trim().max(20), variants: z.string().trim().max(OPTION_LIMITS.stored),
+  nameKm: z.string().trim().max(120), brand: z.string().trim().max(60), country: z.string().trim().max(60), uom: z.string().trim().max(20), variants: z.string().trim().max(OPTION_LIMITS.stored),
   description: z.string().trim().max(2000), price: z.coerce.number().min(0).max(100000), stock: z.coerce.number().int("Stock must be a whole number").min(0).max(100000),
 });
 /** Every category with its product count: categories that products use, plus empty ones the admin added in Manage Categories. */
@@ -558,14 +558,14 @@ admin.get("/product-form-meta", wrap(async (_req, res) => res.json({ categories:
 admin.post("/products/save", upload.any(), wrap(async (req, res) => {
   const fail = (error: string) => res.json({ error });
   const id = fld(req, "id");
-  const p = Schema.safeParse(Object.fromEntries(["name", "nameKm", "brand", "uom", "variants", "sku", "category", "description", "price", "stock"].map((k) => [k, fld(req, k)])));
+  const p = Schema.safeParse(Object.fromEntries(["name", "nameKm", "brand", "country", "uom", "variants", "sku", "category", "description", "price", "stock"].map((k) => [k, fld(req, k)])));
   if (!p.success) return fail(p.error.issues[0]?.message ?? "Invalid input");
   const d = p.data; const labels = all(req, "labels").filter((l, i, a) => LABEL_IDS.includes(l) && a.indexOf(l) === i) as NonNullable<Parameters<typeof upsertProduct>[0]["labels"]>;
   if (labels.includes("preorder")) { const cap = (await getPromotions()).preorder.capSlots; if (d.stock > cap) return fail(`A pre-order item can have at most ${cap} slots (Promotions > Pre-Order Global Rules). For pre-order items, Stock Qty is the number of slots.`); }
   const dates = labels.includes("preorder") ? checkPreorderDates(fld(req, "preorderStart"), fld(req, "preorderEnd")) : { ok: true as const, start: "", end: "" }; // dates only belong to pre-order items
   if (!dates.ok) return fail(dates.error);
   const [taken, old] = await Promise.all([skuTaken(d.sku, id || undefined), id ? getProductById(id) : Promise.resolve(null)]); // two independent lookups, run together
-  if (taken) return fail("That SKU is already used by another product");
+  if (taken) return res.status(409).json({ error: "That product code is already used by another product" });
   const keep = new Set(all(req, "keep"));
   const images = (old?.images ?? []).filter((i) => keep.has(i.src)); const removed = (old?.images ?? []).filter((i) => !keep.has(i.src)).map((i) => i.src);
   const fl = files(req, "images");
@@ -578,8 +578,8 @@ admin.post("/products/save", upload.any(), wrap(async (req, res) => {
     const small = new Uint8Array(await sharp(bytes).rotate().resize({ width: 1200, height: 1200, fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toBuffer());
     const src = await uploadProductImage(safeFileName(d.sku, "webp"), small, "image/webp"); uploaded.push(src); images.push({ src, alt: d.name });
   }
-  let savedId = id; try { savedId = await upsertProduct({ id: id || undefined, name: d.name, nameKm: d.nameKm, brand: d.brand, uom: d.uom, variants: serializeOptions(pruneOptionImages(parseOptions(d.variants), images.map((i) => i.src))), labels, sku: d.sku, category: d.category, description: d.description, price: d.price, stock: d.stock, images, ...(dates.start ? { preorderStart: dates.start, preorderEnd: dates.end } : {}), active: fld(req, "active") === "on" }); }
-  catch (e) { await deleteProductImages(uploaded); return fail(hint(e instanceof Error ? e.message : "") || "Could not save to the database. Nothing was lost; please try again."); }
+  let savedId = id; try { savedId = await upsertProduct({ id: id || undefined, name: d.name, nameKm: d.nameKm, brand: d.brand, country: d.country, uom: d.uom, variants: serializeOptions(pruneOptionImages(parseOptions(d.variants), images.map((i) => i.src))), labels, sku: d.sku, category: d.category, description: d.description, price: d.price, stock: d.stock, images, ...(dates.start ? { preorderStart: dates.start, preorderEnd: dates.end } : {}), active: fld(req, "active") === "on" }); }
+  catch (e) { await deleteProductImages(uploaded); return fail(e instanceof Error && e.message === "NO_COUNTRY_COLUMN" ? "To save Country of Origin, first run supabase/migrations/0020_country_of_origin.sql in the Supabase SQL Editor." : hint(e instanceof Error ? e.message : "") || "Could not save to the database. Nothing was lost; please try again."); }
   await deleteProductImages(removed); // only after the product row is safely saved
   if (fld(req, "festivalsSent") === "1" && savedId) { // the "Special offer / festival" ticks in the product window (only when the form sent them)
     try { const want = new Set(all(req, "festival")); const cur = await getPromotions();

@@ -462,5 +462,12 @@ export const KM_EXTRA: Record<string, string> = {
   "Your level": "កម្រិតរបស់អ្នក",
   "My favourites": "ទំនិញដែលខ្ញុំចូលចិត្ត",
   "No favourites yet. Tap the heart on a toy to save it here.": "មិនទាន់មានទំនិញចូលចិត្តទេ។ ចុចរូបបេះដូងលើទំនិញ ដើម្បីរក្សាទុកនៅទីនេះ។",
+  "Add / Edit Product Details": "បន្ថែម / កែប្រែព័ត៌មានផលិតផល",
+  "Description (EN)": "ឈ្មោះ (អង់គ្លេស)",
+  "Second Language (KH)": "ឈ្មោះ (ខ្មែរ)",
+  "Long Description": "ការពិពណ៌នាលម្អិត",
+  "Stock Quantity": "ចំនួនស្តុក",
+  "Unit of Measure (UOM)": "ខ្នាតរាប់",
+  "Country of Origin": "ប្រទេសផលិត",
   "same as product": "ដូចតម្លៃផលិតផល",
 };

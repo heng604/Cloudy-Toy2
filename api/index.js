@@ -133,6 +133,7 @@ var toProduct = (r) => ({
   ...r.preorder_start && r.preorder_end ? { preorderStart: String(r.preorder_start).slice(0, 10), preorderEnd: String(r.preorder_end).slice(0, 10) } : {},
   ...r.name_km ? { nameKm: r.name_km } : {},
   ...r.brand ? { brand: r.brand } : {},
+  ...r.country_of_origin ? { country: r.country_of_origin } : {},
   ...r.uom ? { uom: r.uom } : {},
   ...r.variants ? { variants: r.variants } : {},
   ...r.labels?.length ? { labels: r.labels.filter((l) => LABEL_IDS.includes(l)) } : {}
@@ -1457,8 +1458,14 @@ async function getProductById(id) {
 }
 async function upsertProduct(p) {
   const fields = { name: p.name, name_km: p.nameKm || null, brand: p.brand || null, uom: p.uom || null, variants: p.variants || null, labels: p.labels ?? [], sku: p.sku, category: p.category, description: p.description, price: p.price, stock: p.stock, images: p.images, preorder_start: p.preorderStart || null, preorder_end: p.preorderEnd || null, active: p.active !== false, updated_at: (/* @__PURE__ */ new Date()).toISOString() };
+  const write = async (run, row2) => {
+    const r = await run({ ...row2, country_of_origin: p.country || null });
+    if (!r.error?.message.includes("country_of_origin")) return r;
+    if (p.country) throw new Error("NO_COUNTRY_COLUMN");
+    return run(row2);
+  };
   if (p.id) {
-    must(await db().from("products").update(fields).eq("id", p.id).select("id").single());
+    must(await write((row2) => db().from("products").update(row2).eq("id", p.id).select("id").single(), fields));
     invalidate("products:");
     return p.id;
   }
@@ -1466,7 +1473,7 @@ async function upsertProduct(p) {
   const taken = new Set(must(await db().from("products").select("slug").like("slug", `${base}%`)).map((x) => x.slug));
   let slug = base, n = 2;
   while (taken.has(slug)) slug = `${base}-${n++}`;
-  const id = must(await db().from("products").insert({ ...fields, slug }).select("id").single()).id;
+  const id = must(await write((row2) => db().from("products").insert(row2).select("id").single(), { ...fields, slug })).id;
   invalidate("products:");
   return id;
 }
@@ -3439,6 +3446,7 @@ var Schema = z2.object({
   category: z2.string().trim().min(1, "Category is required").max(40),
   nameKm: z2.string().trim().max(120),
   brand: z2.string().trim().max(60),
+  country: z2.string().trim().max(60),
   uom: z2.string().trim().max(20),
   variants: z2.string().trim().max(OPTION_LIMITS.stored),
   description: z2.string().trim().max(2e3),
@@ -3542,7 +3550,7 @@ admin.get("/product-form-meta", wrap(async (_req, res) => res.json({ categories:
 admin.post("/products/save", upload.any(), wrap(async (req, res) => {
   const fail = (error) => res.json({ error });
   const id = fld(req, "id");
-  const p = Schema.safeParse(Object.fromEntries(["name", "nameKm", "brand", "uom", "variants", "sku", "category", "description", "price", "stock"].map((k) => [k, fld(req, k)])));
+  const p = Schema.safeParse(Object.fromEntries(["name", "nameKm", "brand", "country", "uom", "variants", "sku", "category", "description", "price", "stock"].map((k) => [k, fld(req, k)])));
   if (!p.success) return fail(p.error.issues[0]?.message ?? "Invalid input");
   const d2 = p.data;
   const labels = all(req, "labels").filter((l, i, a) => LABEL_IDS.includes(l) && a.indexOf(l) === i);
@@ -3553,7 +3561,7 @@ admin.post("/products/save", upload.any(), wrap(async (req, res) => {
   const dates = labels.includes("preorder") ? checkPreorderDates(fld(req, "preorderStart"), fld(req, "preorderEnd")) : { ok: true, start: "", end: "" };
   if (!dates.ok) return fail(dates.error);
   const [taken, old] = await Promise.all([skuTaken(d2.sku, id || void 0), id ? getProductById(id) : Promise.resolve(null)]);
-  if (taken) return fail("That SKU is already used by another product");
+  if (taken) return res.status(409).json({ error: "That product code is already used by another product" });
   const keep = new Set(all(req, "keep"));
   const images = (old?.images ?? []).filter((i) => keep.has(i.src));
   const removed = (old?.images ?? []).filter((i) => !keep.has(i.src)).map((i) => i.src);
@@ -3574,10 +3582,10 @@ admin.post("/products/save", upload.any(), wrap(async (req, res) => {
   }
   let savedId = id;
   try {
-    savedId = await upsertProduct({ id: id || void 0, name: d2.name, nameKm: d2.nameKm, brand: d2.brand, uom: d2.uom, variants: serializeOptions(pruneOptionImages(parseOptions(d2.variants), images.map((i) => i.src))), labels, sku: d2.sku, category: d2.category, description: d2.description, price: d2.price, stock: d2.stock, images, ...dates.start ? { preorderStart: dates.start, preorderEnd: dates.end } : {}, active: fld(req, "active") === "on" });
+    savedId = await upsertProduct({ id: id || void 0, name: d2.name, nameKm: d2.nameKm, brand: d2.brand, country: d2.country, uom: d2.uom, variants: serializeOptions(pruneOptionImages(parseOptions(d2.variants), images.map((i) => i.src))), labels, sku: d2.sku, category: d2.category, description: d2.description, price: d2.price, stock: d2.stock, images, ...dates.start ? { preorderStart: dates.start, preorderEnd: dates.end } : {}, active: fld(req, "active") === "on" });
   } catch (e) {
     await deleteProductImages(uploaded);
-    return fail(hint(e instanceof Error ? e.message : "") || "Could not save to the database. Nothing was lost; please try again.");
+    return fail(e instanceof Error && e.message === "NO_COUNTRY_COLUMN" ? "To save Country of Origin, first run supabase/migrations/0020_country_of_origin.sql in the Supabase SQL Editor." : hint(e instanceof Error ? e.message : "") || "Could not save to the database. Nothing was lost; please try again.");
   }
   await deleteProductImages(removed);
   if (fld(req, "festivalsSent") === "1" && savedId) {
