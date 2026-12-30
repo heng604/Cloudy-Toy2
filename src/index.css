@@ -78,6 +78,7 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .product-title,.product-price,html.lang-km .product-title,html.lang-km .product-price{font-family:"Nunito","Nokora","Noto Sans Khmer",system-ui,sans-serif}
 .product-title,html.lang-km .product-title{font-weight:900}
 .product-price,.product-price *,html.lang-km .product-price{font-weight:400}
+.product-price b{font-weight:800}
 /* Product page text colours: navy headings and numbers, blue-grey body text */
 .product-info .product-title,.product-info .product-price,.product-info .product-qty{color:#132F78}
 .product-info .product-qty{font-weight:700}

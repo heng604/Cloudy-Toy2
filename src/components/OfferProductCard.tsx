@@ -23,7 +23,7 @@ export default function OfferProductCard({ p }: { p: Product }) {
     <div className="flex flex-1 flex-col gap-2 px-2 pb-2 pt-3">
       <Link to={`/product/${p.slug}`} className="line-clamp-2 break-words text-sm font-extrabold leading-snug text-[#1F4E9C] hover:underline sm:text-base">{name}</Link>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
-        <p className="flex flex-wrap items-baseline gap-x-2 leading-none">{!priceText && now < was && <s className="text-xs font-bold text-mute">{money(was)}</s>}<span className={`text-lg font-extrabold ${now < was ? "text-[#FF3D83]" : "text-ink"}`}>{priceText || money(now)}</span></p>
+        <p className="flex flex-wrap items-baseline gap-x-2 leading-none"><span className="text-lg font-extrabold text-[#1F3F8F]">{priceText || money(now)}</span>{!priceText && now < was && <s className="text-xs font-bold text-mute">{money(was)}</s>}</p>
         <button type="button" disabled={out} onClick={() => (hasOpt ? nav(`/product/${p.slug}`) : add(p.id))} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#4A86D8] px-3.5 text-xs font-bold text-white shadow-soft hover:bg-[#3A74C6] disabled:cursor-not-allowed disabled:opacity-50"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.500" /><circle cx="18" cy="20" r="1.500" /><path d="M2 3h3l2.700 12.500a1.500 1.500 0 0 0 1.500 1.200h8.600a1.500 1.500 0 0 0 1.500-1.100L21 7H6" /></svg>{out ? t("Out of stock") : hasOpt ? t("Choose options") : pre ? t("Pre-order now") : t("Add to Cart")}</button></div></div>
   </article>);
 }

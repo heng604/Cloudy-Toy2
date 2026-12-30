@@ -1457,7 +1457,7 @@ async function getProductById(id) {
   return r ? toProduct(r) : null;
 }
 async function upsertProduct(p) {
-  const fields = { name: p.name, name_km: p.nameKm || null, brand: p.brand || null, uom: p.uom || null, variants: p.variants || null, labels: p.labels ?? [], sku: p.sku, category: p.category, description: p.description, price: p.price, stock: p.stock, images: p.images, preorder_start: p.preorderStart || null, preorder_end: p.preorderEnd || null, active: p.active !== false, updated_at: (/* @__PURE__ */ new Date()).toISOString() };
+  const fields = { name: p.name, name_km: p.nameKm || null, brand: p.brand || null, uom: p.uom || null, variants: p.variants || null, labels: p.labels ?? [], sku: p.sku, category: p.category, description: p.description, price: p.price, sale_price: p.salePrice ?? null, stock: p.stock, images: p.images, preorder_start: p.preorderStart || null, preorder_end: p.preorderEnd || null, active: p.active !== false, updated_at: (/* @__PURE__ */ new Date()).toISOString() };
   const write = async (run, row2) => {
     const r = await run({ ...row2, country_of_origin: p.country || null });
     if (!r.error?.message.includes("country_of_origin")) return r;
@@ -3451,6 +3451,7 @@ var Schema = z2.object({
   variants: z2.string().trim().max(OPTION_LIMITS.stored),
   description: z2.string().trim().max(2e3),
   price: z2.coerce.number().min(0).max(1e5),
+  originalPrice: z2.coerce.number().min(0).max(1e5),
   stock: z2.coerce.number().int("Stock must be a whole number").min(0).max(1e5)
 });
 var categoryList = async () => {
@@ -3550,7 +3551,7 @@ admin.get("/product-form-meta", wrap(async (_req, res) => res.json({ categories:
 admin.post("/products/save", upload.any(), wrap(async (req, res) => {
   const fail = (error) => res.json({ error });
   const id = fld(req, "id");
-  const p = Schema.safeParse(Object.fromEntries(["name", "nameKm", "brand", "country", "uom", "variants", "sku", "category", "description", "price", "stock"].map((k) => [k, fld(req, k)])));
+  const p = Schema.safeParse(Object.fromEntries(["name", "nameKm", "brand", "country", "uom", "variants", "sku", "category", "description", "price", "originalPrice", "stock"].map((k) => [k, fld(req, k)])));
   if (!p.success) return fail(p.error.issues[0]?.message ?? "Invalid input");
   const d2 = p.data;
   const labels = all(req, "labels").filter((l, i, a) => LABEL_IDS.includes(l) && a.indexOf(l) === i);
@@ -3560,6 +3561,8 @@ admin.post("/products/save", upload.any(), wrap(async (req, res) => {
   }
   const dates = labels.includes("preorder") ? checkPreorderDates(fld(req, "preorderStart"), fld(req, "preorderEnd")) : { ok: true, start: "", end: "" };
   if (!dates.ok) return fail(dates.error);
+  if (d2.originalPrice && d2.originalPrice < d2.price) return fail("Original price must be higher than the sale price (or leave it empty)");
+  const onSale = d2.originalPrice > d2.price;
   const [taken, old] = await Promise.all([skuTaken(d2.sku, id || void 0), id ? getProductById(id) : Promise.resolve(null)]);
   if (taken) return res.status(409).json({ error: "That product code is already used by another product" });
   const keep = new Set(all(req, "keep"));
@@ -3582,7 +3585,7 @@ admin.post("/products/save", upload.any(), wrap(async (req, res) => {
   }
   let savedId = id;
   try {
-    savedId = await upsertProduct({ id: id || void 0, name: d2.name, nameKm: d2.nameKm, brand: d2.brand, country: d2.country, uom: d2.uom, variants: serializeOptions(pruneOptionImages(parseOptions(d2.variants), images.map((i) => i.src))), labels, sku: d2.sku, category: d2.category, description: d2.description, price: d2.price, stock: d2.stock, images, ...dates.start ? { preorderStart: dates.start, preorderEnd: dates.end } : {}, active: fld(req, "active") === "on" });
+    savedId = await upsertProduct({ id: id || void 0, name: d2.name, nameKm: d2.nameKm, brand: d2.brand, country: d2.country, uom: d2.uom, variants: serializeOptions(pruneOptionImages(parseOptions(d2.variants), images.map((i) => i.src))), labels, sku: d2.sku, category: d2.category, description: d2.description, price: onSale ? d2.originalPrice : d2.price, salePrice: onSale ? d2.price : void 0, stock: d2.stock, images, ...dates.start ? { preorderStart: dates.start, preorderEnd: dates.end } : {}, active: fld(req, "active") === "on" });
   } catch (e) {
     await deleteProductImages(uploaded);
     return fail(e instanceof Error && e.message === "NO_COUNTRY_COLUMN" ? "To save Country of Origin, first run supabase/migrations/0020_country_of_origin.sql in the Supabase SQL Editor." : hint(e instanceof Error ? e.message : "") || "Could not save to the database. Nothing was lost; please try again.");

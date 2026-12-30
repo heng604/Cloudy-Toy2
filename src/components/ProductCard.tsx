@@ -7,7 +7,7 @@ import { usePromotions } from "@/lib/store";
 import { useWishlist } from "@/lib/wishlist";
 import { productPromo } from "@shared/promotions";
 const CartIcon = ({ s = 16 }: { s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.500" /><circle cx="18" cy="20" r="1.500" /><path d="M2 3h3l2.700 12.500a1.500 1.500 0 0 0 1.500 1.200h8.600a1.500 1.500 0 0 0 1.500-1.100L21 7H6" /></svg>;
-/** Shop card: white rounded card, picture on a sky background with badge + heart, pink price (with the "% OFF" pill), blue Add to Cart button. */
+/** Shop card: white rounded card, picture on a sky background with badge + heart, price (crossed-out original price when on sale), stock line, blue Add to Cart button. */
 export default function ProductCard({ p, compact = false }: { p: Product; compact?: boolean }) {
   const { add } = useCart(); const nav = useNavigate(); const hasOpt = parseOptions(p.variants).length > 0; // a product with options must be opened so the customer can click one
   const { t, lang } = useI18n(); const { promotions } = usePromotions(); const promo = productPromo(p, promotions.campaigns, promotions.festivals); const { has, toggle } = useWishlist();
@@ -15,7 +15,6 @@ export default function ProductCard({ p, compact = false }: { p: Product; compac
   // price: the promotion price when a campaign / festival applies, otherwise the product's own sale price, otherwise the normal price
   const promoOn = promo.offCents > 0, saleOn = !promoOn && !!p.salePrice && p.salePrice < p.price;
   const now = promoOn ? promo.finalCents / 100 : saleOn ? (p.salePrice as number) : p.price, was = promoOn ? promo.baseCents / 100 : p.price;
-  const percent = promoOn ? promo.percent : saleOn ? Math.round((1 - (p.salePrice as number) / p.price) * 100) : 0;
   // badges on the picture: "Out of stock" when sold out, otherwise the one label the admin ticked (New is the sparkly blue pill)
   const tags: { text: string; cls: string }[] = [];
   if (out) tags.push({ text: t("Out of stock"), cls: "bg-slate-700 text-white" });
@@ -32,12 +31,11 @@ export default function ProductCard({ p, compact = false }: { p: Product; compac
       </div>
       <div className={`flex flex-1 flex-col ${compact ? "gap-1 px-1.5 pb-1 pt-2" : "gap-2 px-2 pb-2 pt-3"}`}>
         <Link to={`/product/${p.slug}`} className={`block break-words font-display font-semibold leading-snug text-[#1F3F8F] hover:underline ${compact ? "line-clamp-2 text-xs" : "line-clamp-2 min-h-[2.6rem] text-[15px] sm:text-base"}`}>{name}</Link>
-        <p className="flex min-h-[1.75rem] flex-wrap items-center gap-x-2 gap-y-1">
-          {!priceText && percent > 0 && <s className="text-xs text-[#8A9BB5] sm:text-sm">{money(was)}</s>}
-          <span className={`font-display font-bold text-[#E8336D] ${compact ? "text-sm" : "text-lg sm:text-xl"}`}>{priceText || money(now)}</span>
-          {!priceText && percent > 0 && <span className="rounded-full bg-[#FF5C8A] px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-white sm:text-xs">{percent}% {t("OFF")}</span>}
+        <p className="flex min-h-[1.75rem] flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className={`font-display font-bold text-[#1F3F8F] ${compact ? "text-sm" : "text-lg sm:text-xl"}`}>{priceText || money(now)}</span>
+          {!priceText && now < was && <s className="text-xs text-[#8A9BB5] sm:text-sm">{money(was)}</s>}
         </p>
-        {compact && <p className={`flex items-center gap-1 text-[11px] font-bold ${out ? "text-slate-500" : "text-[#2F8F5B]"}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${out ? "bg-slate-400" : "bg-[#2F8F5B]"}`} />{out ? t("Out of stock") : t("In Stock")}</p>}
+        {(out || !pre) && <p className={`flex items-center gap-1.5 font-bold ${compact ? "text-[11px]" : "text-xs sm:text-sm"} ${out ? "text-slate-500" : "text-[#2F8F5B]"}`}><span aria-hidden="true" className={`h-2 w-2 rounded-full ${out ? "bg-slate-400" : "bg-[#2F8F5B]"}`} />{out ? t("Out of stock") : t("In Stock")}</p>}
         <button type="button" disabled={out} onClick={() => (hasOpt ? nav(`/product/${p.slug}`) : add(p.id))} className={`btn-blue mt-auto flex w-full items-center justify-center gap-2 rounded-full font-bold disabled:cursor-not-allowed ${compact ? "min-h-8 text-xs" : "min-h-11 text-sm sm:text-base"}`}>{!out && <CartIcon s={compact ? 13 : 17} />}{out ? t("Out of stock") : hasOpt ? t("Choose options") : pre ? t("Pre-order now") : t("Add to cart")}</button>
       </div>
     </article>

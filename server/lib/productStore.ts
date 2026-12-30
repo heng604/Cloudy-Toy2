@@ -37,7 +37,7 @@ export async function categoryCounts(): Promise<Map<string, number>> {
 export async function getProductById(id: string) { if (!isUuid(id)) return null; const r = must(await db().from("products").select("*").eq("id", id).maybeSingle()) as ProductRow | null; return r ? toProduct(r) : null; }
 
 export async function upsertProduct(p: Omit<Product, "id" | "slug"> & { id?: string }) {
-  const fields = { name: p.name, name_km: p.nameKm || null, brand: p.brand || null, uom: p.uom || null, variants: p.variants || null, labels: p.labels ?? [], sku: p.sku, category: p.category, description: p.description, price: p.price, stock: p.stock, images: p.images, preorder_start: p.preorderStart || null, preorder_end: p.preorderEnd || null, active: p.active !== false, updated_at: new Date().toISOString() };
+  const fields = { name: p.name, name_km: p.nameKm || null, brand: p.brand || null, uom: p.uom || null, variants: p.variants || null, labels: p.labels ?? [], sku: p.sku, category: p.category, description: p.description, price: p.price, sale_price: p.salePrice ?? null, stock: p.stock, images: p.images, preorder_start: p.preorderStart || null, preorder_end: p.preorderEnd || null, active: p.active !== false, updated_at: new Date().toISOString() };
   // country_of_origin needs migration 0020: without the column, a product with no country still saves; a typed country is never silently lost
   const write = async <T,>(run: (row: Record<string, unknown>) => PromiseLike<T & { error: { message: string } | null }>, row: Record<string, unknown>) => {
     const r = await run({ ...row, country_of_origin: p.country || null });

@@ -109,7 +109,7 @@ alter table public.products drop column if exists age_range;
 notify pgrst, 'reload schema';
 
 -- ---- Discounts: ONLY store-wide codes (10%-50% off the cart subtotal). Admin creates the codes; customers type them at checkout.
-update public.products set sale_price = null where sale_price is not null;
+-- sale_price is kept: the admin product form sets it (Sale price / Original price)
 drop function if exists public.consume_discount(text);
 drop function if exists public.release_discount(text);
 drop table if exists public.discount_codes;

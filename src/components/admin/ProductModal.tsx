@@ -44,7 +44,10 @@ export default function ProductModal({ p, categories, onClose, onSaved, onManage
           <div className="grid gap-4 sm:grid-cols-2"><label className={lab}>{t("Description (EN)")} *<input name="name" required minLength={2} maxLength={120} defaultValue={p?.name} className={`${field} mt-1`} /></label>
             <label className={lab}>{t("Second Language (KH)")}<input name="nameKm" maxLength={120} lang="km" defaultValue={p?.nameKm} className={`${field} mt-1`} /></label></div>
           <label className={lab}>{t("Long Description")}<textarea name="description" rows={5} maxLength={2000} defaultValue={p?.description} placeholder="Soft hypoallergenic plushie crafted with love..." className={`${field} mt-1`} /></label>
-          <div className="grid gap-4 sm:grid-cols-3"><label className={lab}>{t("Price ($)")} *<input name="price" type="number" step="0.01" min="0" required defaultValue={p?.price} className={`${field} mt-1`} /></label>
+          <div className="grid gap-4 sm:grid-cols-2"><label className={lab}>{t("Sale price (USD)")} *<input name="price" type="number" step="0.01" min="0" required defaultValue={p?.salePrice ?? p?.price} className={`${field} mt-1`} /></label>
+            <label className={lab}>{t("Original price")}<input name="originalPrice" type="number" step="0.01" min="0" defaultValue={p?.salePrice != null ? p.price : ""} className={`${field} mt-1`} /></label></div>
+          <p className="-mt-2 text-xs text-mute">{t("Original price is shown crossed out next to the sale price. Leave it empty if the product is not on sale.")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
             <label className={lab}>{pre ? t("Pre-order slots") : t("Stock Quantity")} *<input name="stock" type="number" step="1" min="0" required defaultValue={p?.stock ?? 0} className={`${field} mt-1`} /></label>
             <label className={lab}>{t("Unit of Measure (UOM)")}<input name="uom" maxLength={20} defaultValue={p ? p.uom : "Pcs"} placeholder="Pcs" className={`${field} mt-1`} /></label></div>
           {pre && <p className="rounded-xl bg-[#FFF6D8] p-3 text-xs text-ink">{t("Pre-order item: customers pay a {n}% deposit now and the rest at dispatch ({d}). Stock is the number of pre-order slots (max {c}).", { n: promotions.preorder.depositPercent, d: promotions.preorder.dispatchText, c: promotions.preorder.capSlots })}</p>}
