@@ -1,11 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import Icon, { type IconName } from "./Icons";
 /** Pop-up window (native <dialog>: Esc closes it, focus stays inside). Children get a close() they can call from Cancel / after saving. */
-export default function Modal({ title, icon, onClose, wide = false, className = "", children }: { title: string; icon: IconName; onClose: () => void; wide?: boolean; className?: string; children: (close: () => void) => ReactNode }) {
+export default function Modal({ title, icon, onClose, wide = false, className = "", canClose, children }: { title: string; icon: IconName; onClose: () => void; wide?: boolean; className?: string; canClose?: () => boolean; children: (close: () => void) => ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
-  const close = () => ref.current?.close();
-  return (<dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) close(); }} aria-label={title}
+  const close = () => { if (!canClose || canClose()) ref.current?.close(); };
+  return (<dialog ref={ref} onClose={onClose} onCancel={(e) => { if (canClose && !canClose()) e.preventDefault(); }} onClick={(e) => { if (e.target === ref.current) close(); }} aria-label={title}
     className={`m-auto w-full ${wide ? "max-w-5xl" : "max-w-lg"} overflow-hidden rounded-[2rem] bg-white p-0 text-ink shadow-xl backdrop:bg-slate-900/45 ${className}`}>
     <div className="flex max-h-[92vh] flex-col">
       <header className="flex items-center gap-3 border-b border-sky-border bg-sky-pale/70 px-5 py-4 sm:px-7">

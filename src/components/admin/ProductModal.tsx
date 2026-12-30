@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LABELS, discountInfo, money, type Product } from "@shared/products";
 import { festivalPhase } from "@shared/promotions";
 import { api } from "@/lib/api";
@@ -24,6 +24,10 @@ export default function ProductModal({ p, categories, onClose, onSaved, onManage
   const [price, setPrice] = useState(String(p?.salePrice ?? p?.price ?? "")); const [original, setOriginal] = useState(p?.salePrice != null ? String(p.price) : "");
   const deal = discountInfo(Number(original), Number(price)); const tooLow = Number(original) > 0 && Number(original) < Number(price);
   const priceField = "price-input mt-2 w-full rounded-xl border border-[#E1E6EE] bg-white px-4 py-3 text-lg font-bold shadow-[0_2px_6px_rgba(19,47,120,0.08)] outline-none focus:border-[#4A9BF0] focus:ring-2 focus:ring-[#CFE6FF]";
+  const dirty = useRef(false); const [changed, setChanged] = useState(false); // unsaved edits: warn before they are thrown away
+  const mark = (v: boolean) => { dirty.current = v; setChanged(v); };
+  useEffect(() => { const warn = (e: BeforeUnloadEvent) => { if (dirty.current) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, []);
+  const canClose = () => !dirty.current || window.confirm(t("Your changes are not saved. Close anyway?"));
   const cats = p?.category && !categories.includes(p.category) ? [...categories, p.category] : categories;
   async function submit(e: FormEvent<HTMLFormElement>, close: () => void) {
     e.preventDefault(); if (busy) return; setBusy(true); setError("");
@@ -31,16 +35,15 @@ export default function ProductModal({ p, categories, onClose, onSaved, onManage
       const r = await api("/admin/products/save", { method: "POST", body: await compressFormData(new FormData(e.currentTarget)) });
       if (r.status === 413) { setError("Images are too large. Try fewer or smaller photos."); return; }
       const j = await r.json().catch(() => ({})) as { ok?: boolean; error?: string };
-      if (j.ok) { onSaved(); close(); return; }
+      if (j.ok) { mark(false); onSaved(); close(); return; }
       setError(j.error ?? "Could not save. Please try again.");
     } catch { setError("Oops, we couldn't connect. Please try again in a moment."); } finally { setBusy(false); }
   }
-  return (<Modal wide className="admin-form" icon="products" title={t("Add / Edit Product Details")} onClose={onClose}>{(close) => (
-    <form onSubmit={(e) => submit(e, close)} className="p-5 sm:p-7">
+  return (<Modal wide className="admin-form" icon="products" title={t("Add / Edit Product Details")} onClose={onClose} canClose={canClose}>{(close) => (
+    <form onChange={() => mark(true)} onSubmit={(e) => submit(e, close)} className="p-5 sm:p-7">
       {p && <input type="hidden" name="id" value={p.id} />}
       <input type="hidden" name="festivalsSent" value="1" />
       {kept.map((src) => <input key={src} type="hidden" name="keep" value={src} />)}
-      {error && <p role="alert" className="mb-4 rounded-xl bg-red-100 p-3 text-sm font-semibold text-red-800">{error}</p>}
       <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
         <div className="space-y-4">
           <div className="grid items-end gap-4 sm:grid-cols-[1fr_auto]"><label className={lab}>{t("Product Code")} *<input name="sku" required minLength={2} maxLength={40} pattern="[A-Za-z0-9_#*\-]+" title="Letters, numbers and # * _ - only (no spaces)" autoCapitalize="characters" autoComplete="off" defaultValue={p?.sku} placeholder="CT-BNY-01" className={`${field} mt-1 font-mono`} /></label>
@@ -56,7 +59,7 @@ export default function ProductModal({ p, categories, onClose, onSaved, onManage
             {deal && <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-[#FFD6E5] bg-[#FFF3F8] p-3 shadow-sm">
               <DiscountBadge percent={deal.percent} className="text-sm" />
               <span className="text-sm font-extrabold text-[#132F78]">{t("You save {a}", { a: money(deal.savings) })}</span>
-              <button type="button" onClick={() => { setPrice(original); setOriginal(""); }} className="ml-auto rounded-full px-3 py-1 text-xs font-bold text-[#B4235A] underline">{t("Remove discount")}</button>
+              <button type="button" onClick={() => { setPrice(original); setOriginal(""); mark(true); }} className="ml-auto rounded-full px-3 py-1 text-xs font-bold text-[#B4235A] underline">{t("Remove discount")}</button>
             </div>}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -89,7 +92,9 @@ export default function ProductModal({ p, categories, onClose, onSaved, onManage
           if (on && l.id !== "new_arrival") n = n.filter((x) => x !== "new_arrival"); else if (!on && l.id !== "new_arrival" && n.length === 0) n = ["new_arrival"]; } return n; }); if (l.id !== "new_arrival") setPre(l.id === "preorder" && on); }} className="h-4 w-4" /><span className={`rounded-md px-2 py-1 ${LABEL_STYLE[l.id]}`}>{t(l.en)}</span></label>)}</div></section>
         </div>
       </div>
-      <div className="mt-6 flex justify-end gap-3 border-t border-sky-border pt-5">
+      <div className="sticky bottom-0 z-20 -mx-5 -mb-5 mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-sky-border bg-white px-5 py-4 sm:-mx-7 sm:-mb-7 sm:px-7">
+        {error && <p role="alert" className="w-full rounded-xl bg-red-100 p-3 text-sm font-semibold text-red-800">{error}</p>}
+        {changed && <p className="mr-auto text-sm font-bold text-[#B4235A]">{t("Not saved yet")}</p>}
         <button type="button" onClick={close} className="rounded-xl border border-sky-border bg-white px-6 py-2.5 font-bold hover:bg-sky-pale">{t("Cancel")}</button>
         <button disabled={busy} className="rounded-xl bg-sky px-6 py-2.5 font-extrabold shadow-soft hover:bg-sky-hover disabled:opacity-50">{busy ? t("Saving…") : t("Save Product")}</button></div>
     </form>)}</Modal>);
