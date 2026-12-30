@@ -123,6 +123,7 @@ var toProduct = (r) => ({
   name: r.name,
   sku: r.sku,
   price: Number(r.price),
+  ...r.sale_price != null ? { salePrice: Number(r.sale_price) } : {},
   stock: r.stock,
   category: r.category ?? "",
   createdAt: r.created_at,
