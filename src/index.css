@@ -98,6 +98,8 @@ button,input,select,textarea{font-family:inherit;color:inherit}
 .admin-form h3,.admin-form label{font-weight:600;color:#1E293B}
 .admin-form input:not([type=checkbox]):not([type=file]),.admin-form select,.admin-form textarea{background:#F8FAFC;border-color:#CBD5E1;font-weight:400;color:#475569}
 .admin-form input:focus,.admin-form select:focus,.admin-form textarea:focus{border-color:#38A5E8;box-shadow:0 0 0 3px rgba(56,165,232,.25)}
+.admin-form input.price-input:not([type=checkbox]){background:#FFFFFF;border-color:#E1E6EE;font-weight:700;color:#0F172A}
+.admin-form input.price-input:not([type=checkbox]):focus{border-color:#4A9BF0}
 .admin-form input[type=checkbox]{accent-color:#0F7AE5}
 .admin-form section,.admin-form .border-sky-border{border-color:#E2E8F0}
 .admin-form input[lang=km]{font-family:"Kantumruy Pro","Inter",sans-serif;line-height:1.8}

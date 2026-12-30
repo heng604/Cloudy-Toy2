@@ -482,4 +482,8 @@ export const KM_EXTRA: Record<string, string> = {
   "Unit of Measure (UOM)": "ខ្នាតរាប់",
   "Country of Origin": "ប្រទេសផលិត",
   "same as product": "ដូចតម្លៃផលិតផល",
+  "You save {a}": "អ្នកសន្សំបាន {a}",
+  "Remove discount": "លុបការបញ្ចុះតម្លៃ",
+  "No discount? Enter the regular price as the sale price and leave the original price empty.": "មិនបញ្ចុះតម្លៃទេ? បញ្ចូលតម្លៃធម្មតាក្នុងតម្លៃលក់ ហើយទុកតម្លៃដើមឱ្យទទេ។",
+  "Original price must be higher than the sale price (or leave it empty)": "តម្លៃដើមត្រូវតែខ្ពស់ជាងតម្លៃលក់ (ឬទុកឱ្យទទេ)",
 };

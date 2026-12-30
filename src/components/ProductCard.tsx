@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
-import { type Product, FALLBACK_IMG, parseOptions, allSoldOut, optionPriceList, badgeLabels, LABEL_CLASS, LABEL_SHORT, money, isPreorder, nameFor } from "@shared/products";
+import { type Product, FALLBACK_IMG, parseOptions, allSoldOut, optionPriceList, badgeLabels, LABEL_CLASS, LABEL_SHORT, money, isPreorder, nameFor, discountInfo } from "@shared/products";
+import DiscountBadge from "./DiscountBadge";
 import { useCart } from "./CartProvider";
 import { useI18n } from "@/lib/i18n";
 import SafeImg from "./SafeImg";
@@ -15,6 +16,7 @@ export default function ProductCard({ p, compact = false }: { p: Product; compac
   // price: the promotion price when a campaign / festival applies, otherwise the product's own sale price, otherwise the normal price
   const promoOn = promo.offCents > 0, saleOn = !promoOn && !!p.salePrice && p.salePrice < p.price;
   const now = promoOn ? promo.finalCents / 100 : saleOn ? (p.salePrice as number) : p.price, was = promoOn ? promo.baseCents / 100 : p.price;
+  const deal = priceText ? null : discountInfo(was, now); // no badge on a "$8 – $22" price range
   // badges on the picture: "Out of stock" when sold out, otherwise the one label the admin ticked (New is the sparkly blue pill)
   const tags: { text: string; cls: string }[] = [];
   if (out) tags.push({ text: t("Out of stock"), cls: "bg-slate-700 text-white" });
@@ -32,8 +34,9 @@ export default function ProductCard({ p, compact = false }: { p: Product; compac
       <div className={`flex flex-1 flex-col ${compact ? "gap-1 px-1.5 pb-1 pt-2" : "gap-2 px-2 pb-2 pt-3"}`}>
         <Link to={`/product/${p.slug}`} className={`block break-words font-display font-semibold leading-snug text-[#1F3F8F] hover:underline ${compact ? "line-clamp-2 text-xs" : "line-clamp-2 min-h-[2.6rem] text-[15px] sm:text-base"}`}>{name}</Link>
         <p className="flex min-h-[1.75rem] flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className={`font-display font-bold text-[#1F3F8F] ${compact ? "text-sm" : "text-lg sm:text-xl"}`}>{priceText || money(now)}</span>
+          <span className={`font-display font-extrabold text-[#132F78] ${compact ? "text-sm" : "text-lg sm:text-xl"}`}>{priceText || money(now)}</span>
           {!priceText && now < was && <s className="text-xs text-[#8A9BB5] sm:text-sm">{money(was)}</s>}
+          {deal && !out && <DiscountBadge percent={deal.percent} className={compact ? "text-[10px]" : "text-xs"} />}
         </p>
         {(out || !pre) && <p className={`flex items-center gap-1.5 font-bold ${compact ? "text-[11px]" : "text-xs sm:text-sm"} ${out ? "text-slate-500" : "text-[#2F8F5B]"}`}><span aria-hidden="true" className={`h-2 w-2 rounded-full ${out ? "bg-slate-400" : "bg-[#2F8F5B]"}`} />{out ? t("Out of stock") : t("In Stock")}</p>}
         <button type="button" disabled={out} onClick={() => (hasOpt ? nav(`/product/${p.slug}`) : add(p.id))} className={`btn-blue mt-auto flex w-full items-center justify-center gap-2 rounded-full font-bold disabled:cursor-not-allowed ${compact ? "min-h-8 text-xs" : "min-h-11 text-sm sm:text-base"}`}>{!out && <CartIcon s={compact ? 13 : 17} />}{out ? t("Out of stock") : hasOpt ? t("Choose options") : pre ? t("Pre-order now") : t("Add to cart")}</button>

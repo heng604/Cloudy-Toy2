@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { LABELS, type Product } from "@shared/products";
+import { LABELS, discountInfo, money, type Product } from "@shared/products";
 import { festivalPhase } from "@shared/promotions";
 import { api } from "@/lib/api";
 import { compressFormData } from "@/lib/compress";
@@ -10,6 +10,7 @@ import SafeImg from "../SafeImg";
 import Icon from "./Icons";
 import Modal from "./Modal";
 import OptionsEditor from "./OptionsEditor";
+import DiscountBadge from "../DiscountBadge";
 export const LABEL_STYLE: Record<string, string> = { in_stock: "bg-[#2F8F5B] text-white", new_arrival: "bg-[#DD0000] text-white", restock: "bg-[#40F146] text-white", limited_edition: "bg-[#C1ADE4] text-white", preorder: "bg-[#FFE597] text-white", best_seller: "bg-[#99C3E4] text-white" };
 export const MAX_IMAGES = 10; // photos per product (the server enforces the same limit)
 const field = "w-full rounded-xl border border-sky-border bg-[#F3F9FE] px-3.5 py-2.5 outline-none";
@@ -20,6 +21,9 @@ export default function ProductModal({ p, categories, onClose, onSaved, onManage
   const { t } = useI18n(); const { promotions } = usePromotions();
   const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   const [kept, setKept] = useState<string[]>(p?.images.map((i) => i.src) ?? []); const [pre, setPre] = useState(!!p?.labels?.includes("preorder")); const [sel, setSel] = useState<string[]>(p ? (p.labels ?? []) : ["new_arrival"]); // a NEW product starts as New Arrival; an existing product shows exactly the labels it has
+  const [price, setPrice] = useState(String(p?.salePrice ?? p?.price ?? "")); const [original, setOriginal] = useState(p?.salePrice != null ? String(p.price) : "");
+  const deal = discountInfo(Number(original), Number(price)); const tooLow = Number(original) > 0 && Number(original) < Number(price);
+  const priceField = "price-input mt-2 w-full rounded-xl border border-[#E1E6EE] bg-white px-4 py-3 text-lg font-bold shadow-[0_2px_6px_rgba(19,47,120,0.08)] outline-none focus:border-[#4A9BF0] focus:ring-2 focus:ring-[#CFE6FF]";
   const cats = p?.category && !categories.includes(p.category) ? [...categories, p.category] : categories;
   async function submit(e: FormEvent<HTMLFormElement>, close: () => void) {
     e.preventDefault(); if (busy) return; setBusy(true); setError("");
@@ -44,9 +48,17 @@ export default function ProductModal({ p, categories, onClose, onSaved, onManage
           <div className="grid gap-4 sm:grid-cols-2"><label className={lab}>{t("Description (EN)")} *<input name="name" required minLength={2} maxLength={120} defaultValue={p?.name} className={`${field} mt-1`} /></label>
             <label className={lab}>{t("Second Language (KH)")}<input name="nameKm" maxLength={120} lang="km" defaultValue={p?.nameKm} className={`${field} mt-1`} /></label></div>
           <label className={lab}>{t("Long Description")}<textarea name="description" rows={5} maxLength={2000} defaultValue={p?.description} placeholder="Soft hypoallergenic plushie crafted with love..." className={`${field} mt-1`} /></label>
-          <div className="grid gap-4 sm:grid-cols-2"><label className={lab}>{t("Sale price (USD)")} *<input name="price" type="number" step="0.01" min="0" required defaultValue={p?.salePrice ?? p?.price} className={`${field} mt-1`} /></label>
-            <label className={lab}>{t("Original price")}<input name="originalPrice" type="number" step="0.01" min="0" defaultValue={p?.salePrice != null ? p.price : ""} className={`${field} mt-1`} /></label></div>
-          <p className="-mt-2 text-xs text-mute">{t("Original price is shown crossed out next to the sale price. Leave it empty if the product is not on sale.")}</p>
+          <div className="grid gap-4 sm:grid-cols-2"><label className={lab}>{t("Sale price (USD)")} *<input name="price" type="number" step="0.01" min="0" required value={price} onChange={(e) => setPrice(e.target.value)} className={priceField} /></label>
+            <label className={lab}>{t("Original price")}<input name="originalPrice" type="number" step="0.01" min="0" value={original} onChange={(e) => setOriginal(e.target.value)} aria-invalid={tooLow} className={priceField} /></label></div>
+          <p className="-mt-2 text-xs text-mute">{t("No discount? Enter the regular price as the sale price and leave the original price empty.")}</p>
+          <div aria-live="polite">
+            {tooLow && <p className="rounded-2xl bg-red-100 p-3 text-sm font-semibold text-red-800">{t("Original price must be higher than the sale price (or leave it empty)")}</p>}
+            {deal && <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-[#FFD6E5] bg-[#FFF3F8] p-3 shadow-sm">
+              <DiscountBadge percent={deal.percent} className="text-sm" />
+              <span className="text-sm font-extrabold text-[#132F78]">{t("You save {a}", { a: money(deal.savings) })}</span>
+              <button type="button" onClick={() => { setPrice(original); setOriginal(""); }} className="ml-auto rounded-full px-3 py-1 text-xs font-bold text-[#B4235A] underline">{t("Remove discount")}</button>
+            </div>}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={lab}>{pre ? t("Pre-order slots") : t("Stock Quantity")} *<input name="stock" type="number" step="1" min="0" required defaultValue={p?.stock ?? 0} className={`${field} mt-1`} /></label>
             <label className={lab}>{t("Unit of Measure (UOM)")}<input name="uom" maxLength={20} defaultValue={p ? p.uom : "Pcs"} placeholder="Pcs" className={`${field} mt-1`} /></label></div>

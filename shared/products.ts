@@ -42,6 +42,12 @@ export const HIDE_AFTER_MS = 2 * 24 * 60 * 60 * 1000;
 export const isListed = (p: Pick<Product, "stock" | "outOfStockAt">, now = Date.now()) => p.stock > 0 || !p.outOfStockAt || now - new Date(p.outOfStockAt).getTime() < HIDE_AFTER_MS;
 export const FALLBACK_IMG = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='#EAF5FF'/><path d='M110 190a40 40 0 0 1 12-78 55 55 0 0 1 106-8 45 45 0 0 1 58 86z' fill='#8ECCFF'/></svg>");
 export const money = (n: number) => `$${n.toFixed(2)}`;
+/** Discount % and savings from an original and a sale price, worked out in cents. null = no discount. The % is rounded and kept within 1-99, so a real discount never reads 0% or 100% off a paid item. */
+export function discountInfo(original?: number | null, sale?: number | null): { percent: number; savings: number } | null {
+  const was = Math.round((original ?? 0) * 100), now = Math.round((sale ?? 0) * 100);
+  if (!(now > 0 && was > now)) return null;
+  return { percent: Math.min(99, Math.max(1, Math.round(((was - now) * 100) / was))), savings: (was - now) / 100 };
+}
 /** A product counts as "New" for 1 week (7 days) after the admin adds it. */
 export const NEW_DAYS = 7;
 export const isNewProduct = (createdAt?: string, now = Date.now()) => !!createdAt && now - new Date(createdAt).getTime() < NEW_DAYS * 86400000;
