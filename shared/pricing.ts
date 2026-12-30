@@ -1,4 +1,4 @@
-import { optionPrice, optionSoldOut, type OptionGroup } from "./products";
+import { ownPrice, optionPrice, optionSoldOut, type OptionGroup } from "./products";
 export type PricedProduct = { options?: OptionGroup[]; id: string; name: string; priceCents: number; saleCents?: number | null; stock: number; active: boolean; backorder?: boolean };
 export type Line = { productId: string; qty: number; option?: string };
 /** Server-side totals in integer cents. Client-sent prices are never an input. */
@@ -11,7 +11,7 @@ export function computeTotals(lines: Line[], catalog: Map<string, PricedProduct>
     if (!Number.isInteger(l.qty) || l.qty < 1 || l.qty > 99) throw new Error("INVALID_QTY");
     if (l.qty > p.stock && !p.backorder) throw new Error("INSUFFICIENT_STOCK");
     if (optionSoldOut(p.options ?? [], l.option)) throw new Error("INSUFFICIENT_STOCK");
-    const chosen = optionPrice(p.options ?? [], l.option);
+    const chosen = ownPrice(optionPrice(p.options ?? [], l.option), p.priceCents / 100, p.saleCents != null ? p.saleCents / 100 : null);
     const unit = chosen ? Math.round(chosen * 100) : p.saleCents != null && p.saleCents < p.priceCents ? p.saleCents : p.priceCents;
     subtotal += unit * l.qty;
     return { productId: p.id, name: p.name, qty: l.qty, unitCents: unit, lineCents: unit * l.qty };

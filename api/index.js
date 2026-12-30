@@ -225,8 +225,9 @@ function optionPrice(groups, opt) {
   return void 0;
 }
 var optionSoldOut = (groups, opt) => groups.some((g) => g.soldOut?.some((v) => picked(opt, g.name, v)));
+var ownPrice = (chosen, price2, sale) => chosen && !(sale != null && sale < price2 && [price2, sale].some((x) => Math.round(x * 100) === Math.round(chosen * 100))) ? chosen : void 0;
 function forOption(p, groups, opt) {
-  const price2 = optionPrice(groups, opt);
+  const price2 = ownPrice(optionPrice(groups, opt), p.price, p.salePrice);
   return { ...p, ...price2 ? { price: price2, salePrice: void 0 } : {}, ...optionSoldOut(groups, opt) ? { stock: 0 } : {} };
 }
 
@@ -2697,7 +2698,7 @@ function computeTotals(lines, catalog, shippingCents, discountCents = 0) {
     if (!Number.isInteger(l.qty) || l.qty < 1 || l.qty > 99) throw new Error("INVALID_QTY");
     if (l.qty > p.stock && !p.backorder) throw new Error("INSUFFICIENT_STOCK");
     if (optionSoldOut(p.options ?? [], l.option)) throw new Error("INSUFFICIENT_STOCK");
-    const chosen = optionPrice(p.options ?? [], l.option);
+    const chosen = ownPrice(optionPrice(p.options ?? [], l.option), p.priceCents / 100, p.saleCents != null ? p.saleCents / 100 : null);
     const unit = chosen ? Math.round(chosen * 100) : p.saleCents != null && p.saleCents < p.priceCents ? p.saleCents : p.priceCents;
     subtotal += unit * l.qty;
     return { productId: p.id, name: p.name, qty: l.qty, unitCents: unit, lineCents: unit * l.qty };

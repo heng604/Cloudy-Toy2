@@ -127,14 +127,19 @@ export function optionPrice(groups: OptionGroup[], opt?: string | null): number 
 export const optionSoldOut = (groups: OptionGroup[], opt?: string | null) => groups.some((g) => g.soldOut?.some((v) => picked(opt, g.name, v)));
 /** A group with every choice sold out means nothing can be bought. */
 export const allSoldOut = (groups: OptionGroup[]) => groups.some((g) => g.values.every((v) => g.soldOut?.includes(v)));
-/** The product as sold with this option: the choice's price replaces price and sale price; a sold-out choice has no stock. */
+/** A choice's price only counts when it really differs from the product's: one equal to the original (or sale) price is the same as the product, so the sale still applies. */
+export const ownPrice = (chosen: number | undefined, price: number, sale?: number | null): number | undefined =>
+  chosen && !(sale != null && sale < price && [price, sale].some((x) => Math.round(x * 100) === Math.round(chosen * 100))) ? chosen : undefined;
+/** The product as sold with this option: a choice with its own price replaces price and sale price; a sold-out choice has no stock. */
 export function forOption<T extends { price: number; salePrice?: number; stock?: number }>(p: T, groups: OptionGroup[], opt?: string | null): T {
-  const price = optionPrice(groups, opt);
+  const price = ownPrice(optionPrice(groups, opt), p.price, p.salePrice);
   return { ...p, ...(price ? { price, salePrice: undefined } : {}), ...(optionSoldOut(groups, opt) ? { stock: 0 } : {}) };
 }
 /** Every price a customer can pay before promotions, lowest first. Used to show "$8 – $22". */
 export function optionPriceList(p: { price: number; salePrice?: number; variants?: string }): number[] {
   const priced = parseOptions(p.variants).find((g) => g.prices); if (!priced) return [];
   const open = priced.values.filter((v) => !priced.soldOut?.includes(v));
-  return [...new Set((open.length ? open : priced.values).map((v) => priced.prices![v] ?? p.salePrice ?? p.price))].sort((a, b) => a - b);
+  const own = (open.length ? open : priced.values).map((v) => ownPrice(priced.prices![v], p.price, p.salePrice));
+  if (own.every((x) => x === undefined)) return []; // every choice sells at the product's price: show it the normal way (sale price + crossed-out original)
+  return [...new Set(own.map((x) => x ?? p.salePrice ?? p.price))].sort((a, b) => a - b);
 }
